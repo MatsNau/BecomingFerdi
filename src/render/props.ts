@@ -1,7 +1,7 @@
 import { clamp, lerp, mulberry32, rgba, TAU } from "../core/math.ts";
 import type { Cow } from "../game/cows.ts";
 import { BALE_H, BALE_W, GATE_H, groundY } from "../game/level.ts";
-import { VILLAGE } from "../game/story.ts";
+import { SIGN } from "../game/story.ts";
 import { drawFigur, figurReady, type FigurName } from "./figuren.ts";
 import { drawKulisse, kulisseReady, markerAt } from "./kulissen.ts";
 import { PAL } from "./palette.ts";
@@ -458,19 +458,63 @@ export function drawSign(ctx: Ctx, x: number): void {
   ctx.lineTo(x, gy - 74);
   ctx.stroke();
 
-  ctx.fillStyle = "#c8bf87";
+  // Ortsausgangstafel: gelb, schwarzer Rand, Trennlinie; oben Ziel mit Pfeil, unten der Ort rot durchgestrichen
+  const w = 104;
+  const h = 72;
+  const l = x - w / 2;
+  const top = gy - 74 - h + 6;
+  const mid = top + h / 2;
+  const ink = "#121212";
+  const g = ctx.createLinearGradient(l, 0, l + w, 0);
+  g.addColorStop(0, "#c99a1e");
+  g.addColorStop(0.6, "#dcb12c");
+  g.addColorStop(1, "#c4951c");
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.roundRect(x - 52, gy - 106, 104, 34, 3);
+  ctx.roundRect(l, top, w, h, 4);
   ctx.fill();
-  ctx.strokeStyle = "#0b1220";
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(x - 52, gy - 106, 104, 34);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(l + 3, top + 3, w - 6, h - 6, 3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(l + 3, mid);
+  ctx.lineTo(l + w - 3, mid);
+  ctx.stroke();
 
-  ctx.fillStyle = "#141a26";
-  ctx.font = "700 15px 'Trebuchet MS', system-ui, sans-serif";
-  ctx.textAlign = "center";
+  ctx.fillStyle = ink;
   ctx.textBaseline = "middle";
-  ctx.fillText(VILLAGE.toUpperCase(), x, gy - 88);
+  ctx.textAlign = "left";
+  ctx.font = "700 13px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.fillText(SIGN.to, l + 9, top + 12);
+  ctx.font = "700 10px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.fillText(SIGN.km, l + 9, top + 26);
+  // Pfeil nach oben (geradeaus)
+  const ax = l + w - 17;
+  ctx.fillRect(ax - 1.8, top + 14, 3.6, 16);
+  ctx.beginPath();
+  ctx.moveTo(ax, top + 6);
+  ctx.lineTo(ax + 6, top + 15);
+  ctx.lineTo(ax - 6, top + 15);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.font = "700 14px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.fillText(SIGN.from, x, mid + h / 4 + 1);
+  // roter Balken von links unten nach rechts oben ueber die untere Haelfte
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(l + 4, mid + 1.5, w - 8, h / 2 - 5.5);
+  ctx.clip();
+  ctx.strokeStyle = "#c81e1e";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(l + 2, top + h - 3);
+  ctx.lineTo(l + w - 2, mid + 3);
+  ctx.stroke();
+  ctx.restore();
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 }

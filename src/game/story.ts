@@ -3,8 +3,8 @@
  * ohne im Code zu suchen. Insider gehoeren genau hierhin.
  */
 
-/** Steht auf dem Ortsschild kurz hinter dem Festplatz. */
-export const VILLAGE = "Pattensen ->";
+/** Ortsausgangsschild kurz hinter dem Festplatz: oben das Ziel, unten der Ort, durchgestrichen. */
+export const SIGN = { to: "Pattensen", km: "3 km", from: "Scharmbeck" };
 
 export const TITLE = {
   game: "BECOMING FERDI",
