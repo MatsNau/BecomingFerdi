@@ -52,7 +52,8 @@ export const LEVEL = {
   pastureOut: 4400,
   /** Hierhin geht es zurueck, wenn die Herde losrennt. */
   checkpointX: 3306,
-  doorX: 5250,
+  /** Ferdi geht durch die Garage rein (Tormitte, 7,25 m links vom Haus bei 5290). */
+  doorX: 5000,
   endX: 5300,
 } as const;
 

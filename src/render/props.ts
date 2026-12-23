@@ -318,6 +318,8 @@ function drawHaus(ctx: Ctx, x: number, t: number): void {
   }
   const lamp = markerAt("haus", "tuerlampe", x, gy);
   if (lamp) warmGlow(ctx, lamp.x, lamp.y, 80, 0.16);
+  const ga = markerAt("haus", "garage", x, gy);
+  if (ga) lightPool(ctx, ga.x, gy, 120, 0.22 * flick);
   const st = markerAt("haus", "stern", x, gy);
   if (st) warmGlow(ctx, st.x, st.y, 50, 0.22 + Math.sin(t * 1.7) * 0.05);
   const fi = markerAt("haus", "fichte", x, gy);
