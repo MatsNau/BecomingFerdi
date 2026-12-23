@@ -427,3 +427,7 @@ Private Fotos liegen in `art/referenz/` und sind per `.gitignore` ausgenommen.
   Ohne Bilder greifen die alten Silhouetten.
 
 Neu rendern: `blender -b --factory-startup -P art/tools/figuren.py` bzw. `kulissen.py -- bagger`.
+
+**Nachtrag:** Die Mixamo-Figuren werden im Spiel schwarz eingefärbt (Silhouetten, `figuren.ts`,
+Konstante `SILHOUETTE`). Die Sheets selbst bleiben farbig. Das Schloss auf dem Berg ist auf
+Wunsch ebenfalls entfernt, die Horizont-Ebene wurde neu gerendert.

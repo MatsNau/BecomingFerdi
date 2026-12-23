@@ -274,12 +274,10 @@ def ebene_horizont(coll, e, rng, lichter):
         berg = 46 * math.exp(-((x - 760) / 150) ** 2)
         return 10 * nz(x, 0.0025, 1) + 7 * nz(x, 0.009, 2) + berg + 14 * (1 - min(1, x / w * 1.4))
     hoehe = gelaende(coll, "Horizont", x0 - 20, w + 20, 80, 30, e["unten"], hoehe, M["wiese"])
-    schloss(coll, 760, 60, hoehe(760, 0.75) - 4, 0.55)
+    # (kein Schloss mehr auf dem Berg)
     # Baumtupfer auf dem Kamm
     for i in range(160):
         x = rng.random() * w
-        if abs(x - 760) < 40:
-            continue
         t = 0.7 + rng.random() * 0.3
         krone(coll, "Kammbaum", x, t * 80, hoehe(x, t) - 4, 5 + rng.random() * 6, 4 + rng.random() * 5, M["baum"], i)
     # Windpark links (Zeltdisco-Seite) und rechts

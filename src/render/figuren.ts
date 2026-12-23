@@ -18,17 +18,33 @@ interface Figur {
 export type FigurName = "tanz1" | "tanz2" | "tanz3" | "doener";
 const F = DATA as Record<FigurName, Figur>;
 
+/** Die Figuren erscheinen als schwarze Silhouetten (Scherenschnitt vor dem Licht). */
+const SILHOUETTE = "#050305";
+
 const imgs: Partial<Record<FigurName, HTMLImageElement>> = {};
+const sheets: Partial<Record<FigurName, HTMLCanvasElement>> = {};
 for (const name of Object.keys(F) as FigurName[]) {
   const img = new Image();
   img.decoding = "async";
+  img.onload = () => {
+    // einmal eingefaerbt zwischenspeichern: Form aus dem Alpha, Farbe schwarz
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d");
+    if (!g) return;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = SILHOUETTE;
+    g.fillRect(0, 0, c.width, c.height);
+    sheets[name] = c;
+  };
   img.src = F[name].datei;
   imgs[name] = img;
 }
 
 export function figurReady(name: FigurName): boolean {
-  const i = imgs[name];
-  return !!i && i.complete && i.naturalWidth > 0;
+  return !!sheets[name];
 }
 
 /**
@@ -45,7 +61,7 @@ export function drawFigur(
   offset = 0,
 ): void {
   const f = F[name];
-  const img = imgs[name];
+  const img = sheets[name];
   if (!f || !img) return;
   const i = Math.floor((t + offset) * f.fps) % f.n;
   const s = unitsPerMeter / f.pxm;
