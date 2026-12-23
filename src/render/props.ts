@@ -2,7 +2,6 @@ import { clamp, lerp, mulberry32, rgba, TAU } from "../core/math.ts";
 import type { Cow } from "../game/cows.ts";
 import { BALE_H, BALE_W, GATE_H, groundY } from "../game/level.ts";
 import { SIGN } from "../game/story.ts";
-import { drawFigur, figurReady, type FigurName } from "./figuren.ts";
 import { drawKulisse, kulisseReady, markerAt } from "./kulissen.ts";
 import { PAL } from "./palette.ts";
 
@@ -89,20 +88,7 @@ export function drawTent(ctx: Ctx, x: number, t: number): void {
   ctx.fillStyle = g;
   ctx.fillRect(doorX, gy - doorH, doorW, doorH);
 
-  // Tanzende Leute (Mixamo-Sprites), sonst Silhouetten
-  const dancers: FigurName[] = ["tanz1", "tanz2", "tanz3"];
-  if (dancers.every(figurReady)) {
-    // hinten im Zelt etwas kleiner und dunkler, vorne groesser
-    ctx.globalAlpha = 0.75;
-    drawFigur(ctx, "tanz3", doorX + 46, gy - 4, 31, t, 0.4);
-    ctx.globalAlpha = 1;
-    drawFigur(ctx, "tanz2", doorX + 16, gy, 35, t, 1.1);
-    drawFigur(ctx, "tanz1", doorX + 40, gy + 2, 37, t);
-    ctx.restore();
-    warmGlow(ctx, doorX + doorW / 2, gy - 60, 150, 0.3);
-    drawTentRopes(ctx, x, left, right, eave);
-    return;
-  }
+  // Tanzende Silhouetten
   ctx.fillStyle = rgba("#1a0d06", 0.85);
   for (let i = 0; i < 3; i++) {
     const px = doorX + 14 + i * 20;
@@ -281,22 +267,18 @@ function drawDiyaro(ctx: Ctx, x: number, t: number, active: boolean): void {
     ctx.fillRect(sx - 1, fy, 2, fh);
     // Der Mann hinter der Theke, wiegt sich beim Schneiden
     const sway = Math.sin(t * 1.4) * 2;
+    const cut = Math.max(0, Math.sin(t * 5.2)) * 3;
     const mx = fx + fw * 0.6 + sway;
-    if (figurReady("doener")) {
-      drawFigur(ctx, "doener", mx, gy, 40, t);
-    } else {
-      const cut = Math.max(0, Math.sin(t * 5.2)) * 3;
-      ctx.fillStyle = rgba("#2a1608", 0.82);
-      ctx.beginPath();
-      ctx.arc(mx, fy + fh * 0.3, 8, 0, TAU);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(mx - 14, fy + fh * 0.3 + 8, 28, fh, 7);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(mx - 26 - cut, fy + fh * 0.3 + 14, 16, 6, 3);
-      ctx.fill();
-    }
+    ctx.fillStyle = rgba("#2a1608", 0.82);
+    ctx.beginPath();
+    ctx.arc(mx, fy + fh * 0.3, 8, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(mx - 14, fy + fh * 0.3 + 8, 28, fh, 7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(mx - 26 - cut, fy + fh * 0.3 + 14, 16, 6, 3);
+    ctx.fill();
     // Theke
     ctx.fillStyle = rgba("#3b2416", 0.75);
     ctx.fillRect(fx, fy + fh * 0.8, fw, fh * 0.2);

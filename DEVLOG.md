@@ -420,14 +420,10 @@ Private Fotos liegen in `art/referenz/` und sind per `.gitignore` ausgenommen.
 - **Bagger** im Hintergrund nach Foto (`Bagger.png`): Kulisse `bagger` in `kulissen.py` mit
   eigenem Maßstab `m=18` (statt 40). Er wird vor dem Boden gezeichnet und zieht mit
   Parallax 0,35 vorbei. Warnlichter blinken über die Marker `warn1`/`warn2`.
-- **Nebenfiguren aus Mixamo** (`art/tools/figuren.py` → `public/figuren/*.webp`,
-  `src/render/figuren.json`, `src/render/figuren.ts`): Y-Bot aus `C:\Programming\walpurgis\Models`,
-  Kleidung per Shader nach Körperhöhe. Drei Tänzer im Zelteingang (Jazz, Dancing, Belly Dance)
-  und der Dönermann mit gescripteter Schneide-Pose (Knochen um Welt-Achsen gedreht).
-  Ohne Bilder greifen die alten Silhouetten.
 
-Neu rendern: `blender -b --factory-startup -P art/tools/figuren.py` bzw. `kulissen.py -- bagger`.
+Neu rendern: `blender -b --factory-startup -P art/tools/kulissen.py -- bagger`.
 
-**Nachtrag:** Die Mixamo-Figuren werden im Spiel schwarz eingefärbt (Silhouetten, `figuren.ts`,
-Konstante `SILHOUETTE`). Die Sheets selbst bleiben farbig. Das Schloss auf dem Berg ist auf
-Wunsch ebenfalls entfernt, die Horizont-Ebene wurde neu gerendert.
+**Nachtrag:** Mixamo-Nebenfiguren (Tänzer im Zelt, Dönermann) wurden ausprobiert und auf Wunsch
+wieder komplett entfernt. Es bleiben die einfachen prozeduralen Silhouetten (`props.ts`).
+Das Schloss auf dem Berg ist ebenfalls entfernt. Ortsschild = Ortsausgangstafel
+(oben Pattensen 3 km, unten Scharmbeck durchgestrichen), Texte in `story.ts` → `SIGN`.
