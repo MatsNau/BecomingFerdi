@@ -1,9 +1,10 @@
 import type { GameAudio } from "../core/audio.ts";
 import type { Input } from "../core/input.ts";
 import type { Screen } from "../core/screen.ts";
-import { clamp, damp, lerp, makeNoise1D } from "../core/math.ts";
+import { clamp, damp, lerp, makeNoise1D, smoothstep } from "../core/math.ts";
 import { drawFarLayers, drawForeground, drawGround, drawMist, drawSky, type View } from "../render/backdrop.ts";
-import { drawFerdi } from "../render/ferdi.ts";
+import { drawFerdi, type FerdiPose } from "../render/ferdi.ts";
+import { drawFerdiSprite, spritesReady } from "../render/ferdiSprite.ts";
 import {
   drawAlertEdge,
   drawCaption,
@@ -93,6 +94,16 @@ export class Act1 {
     this.flash = 0;
     this.shake = 0;
     this.frightHinted = false;
+
+    // Testhilfe: ?x=2300 startet direkt im Spiel an dieser Stelle (fuer Screenshots/Tests)
+    const dbgX = Number(new URLSearchParams(location.search).get("x"));
+    if (dbgX) {
+      this.player.reset(dbgX);
+      this.mode = "play";
+      this.camX = dbgX - 420;
+      this.camY = groundY(dbgX) - 340;
+      this.fade = 0;
+    }
   }
 
   private say(text: string, seconds = 3.5): void {
@@ -309,7 +320,8 @@ export class Act1 {
     const p = this.player;
     const lookahead = p.facing * 40 * clamp(Math.abs(p.vx) / RUN_SPEED + 0.35, 0, 1);
     const tx = p.x - view.w * 0.42 + lookahead;
-    const ty = p.y - view.h * 0.68;
+    // Am Ziel weiter nach oben schauen, damit das ganze Haus ins Bild passt
+    const ty = p.y - view.h * (0.68 + 0.13 * smoothstep(LEVEL.doorX - 600, LEVEL.doorX - 220, p.x));
 
     this.camX = damp(this.camX, tx, 4.2, dt);
     this.camY = damp(this.camY, ty, 3.0, dt);
@@ -339,7 +351,7 @@ export class Act1 {
     drawGround(sctx, x0, x1, camY + view.h + 200);
 
     for (const prop of PROPS) {
-      const margin = prop.kind === "tent" || prop.kind === "home" ? 520 : 260;
+      const margin = prop.kind === "tent" || prop.kind === "home" ? 560 : prop.kind === "doner" ? 360 : 260;
       if (prop.x < x0 - margin || prop.x > x1 + margin) continue;
       switch (prop.kind) {
         case "tent":
@@ -382,7 +394,7 @@ export class Act1 {
       if (cow.depth <= 0.3 && cow.x > x0 - 200 && cow.x < x1 + 200) drawCow(sctx, cow, this.time);
     }
 
-    drawFerdi(sctx, {
+    const pose: FerdiPose = {
       x: p.x,
       y: p.y,
       facing: p.facing,
@@ -397,7 +409,11 @@ export class Act1 {
       warm: warmthAt(p.x),
       time: this.time,
       inWater: p.inWater,
-    });
+      grounded: p.grounded,
+      landImpact: p.landImpact,
+    };
+    if (spritesReady()) drawFerdiSprite(sctx, pose);
+    else drawFerdi(sctx, pose);
 
     for (const cow of this.herd.cows) {
       if (cow.depth > 0.3 && cow.x > x0 - 200 && cow.x < x1 + 200) drawCow(sctx, cow, this.time);

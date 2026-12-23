@@ -363,3 +363,32 @@ verbrannt, Störungen durch die Familie). Damit bleiben es zwei Systeme statt
 drei — das war die zentrale Scoping-Entscheidung des Projekts. Ebenfalls
 vorgeschlagen und noch unbestätigt: **kein Game Over**, das Schlussbild
 skaliert nur mit der Leistung.
+
+---
+
+## 9. Stand 23.12. abends: gemalte Kulissen und gezeichneter Ferdi
+
+**Ferdi-Sprites** (`render/ferdiSprite.ts`, Daten aus `art/tools/sprites_export.py`):
+Limited Animation, nie interpoliert. Übergänge:
+- Rennen ist an `walkPhase` gekoppelt (ein Schritt = π). Die Schrittlänge wächst
+  mit dem Tempo (58 → 98 px), damit Zyklus und Schrittgeräusch zum gezeichneten
+  Timing passen. Vorher lief der Zyklus mit ~57 Zeichnungen/s.
+- Sprung: Absprung 0,07 s, danach wählt `vy` das Bild (2/3 steigen, 4 Scheitel,
+  5 fallen). Landung je nach Härte: 7 (tief) → 6, beim Weiterrennen nur 6.
+- Kurzer Bodenverlust bergab (< 0,09 s, `vy ≥ 0`) zählt nicht als Sprung.
+- Idle startet beim Stehenbleiben bei Zeichnung 1.
+- Ohne gezeichnetes `walk` bleibt Ferdi bei langsamer Torkel-Drift im Idle
+  (Schwelle gait 0,4, mit Hysterese). Sobald `walk` da ist, Schwelle 0,12.
+  Gehen vs. Rennen: gait < 0,9.
+
+**Kulissen** (`art/tools/kulissen.py` → `public/kulissen/*.webp`,
+`render/kulissen.json`, gezeichnet in `render/props.ts`): Zuhause nach Foto
+(Winter: Magnolie kahl, Fichte mit Lichterkette, Stern) und Diyaro mit Logo.
+1 m = 40 Einheiten, 2 px je Einheit, Kuwahara 3–4 px. Marker (Fenster, Lampen,
+Theke, Schild) kommen aus Blender; darauf sitzen im Spiel Glühen, Funkeln und
+der animierte Dönermann mit Spieß. Ohne geladene Bilder fallen die alten
+prozeduralen Props ein. Die Kamera schaut am Ziel höher (`updateCamera`), damit
+das Haus ganz ins Bild passt.
+
+Neu rendern: `art/tools/4_ins_spiel.cmd kulissen`.
+Private Fotos liegen in `art/referenz/` und sind per `.gitignore` ausgenommen.

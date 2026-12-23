@@ -2,6 +2,7 @@ import { clamp, lerp, mulberry32, rgba, TAU } from "../core/math.ts";
 import type { Cow } from "../game/cows.ts";
 import { BALE_H, BALE_W, GATE_H, groundY } from "../game/level.ts";
 import { VILLAGE } from "../game/story.ts";
+import { drawKulisse, kulisseReady, markerAt } from "./kulissen.ts";
 import { PAL } from "./palette.ts";
 
 type Ctx = CanvasRenderingContext2D;
@@ -130,6 +131,10 @@ export function drawTent(ctx: Ctx, x: number, t: number): void {
 // ---------------------------------------------------------------- Dönerbude
 
 export function drawDoner(ctx: Ctx, x: number, t: number, active: boolean): void {
+  if (kulisseReady("diyaro")) {
+    drawDiyaro(ctx, x, t, active);
+    return;
+  }
   const gy = groundY(x);
   const w = 212;
   const h = 108;
@@ -226,9 +231,116 @@ export function drawDoner(ctx: Ctx, x: number, t: number, active: boolean): void
   }
 }
 
+/** Diyaro als gemalte Kulisse; im Verkaufsfenster drehen sich Spiess und Doenermann. */
+function drawDiyaro(ctx: Ctx, x: number, t: number, active: boolean): void {
+  const gy = groundY(x);
+  lightPool(ctx, x, gy, 190, 0.3);
+  drawKulisse(ctx, "diyaro", x, gy);
+
+  const th = markerAt("diyaro", "theke", x, gy);
+  if (th && th.w && th.h) {
+    const fx = th.x - th.w / 2;
+    const fy = th.y - th.h / 2;
+    const fw = th.w;
+    const fh = th.h;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fx, fy, fw, fh);
+    ctx.clip();
+    // Spiess links, dreht sich (Glanzstreifen wandert)
+    const sx = fx + fw * 0.2;
+    ctx.fillStyle = rgba("#6a3416", 0.85);
+    ctx.beginPath();
+    ctx.moveTo(sx - 7, fy + 8);
+    ctx.quadraticCurveTo(sx + 12, fy + fh * 0.4, sx + 6, fy + fh);
+    ctx.lineTo(sx - 12, fy + fh);
+    ctx.quadraticCurveTo(sx - 18, fy + fh * 0.35, sx - 7, fy + 8);
+    ctx.closePath();
+    ctx.fill();
+    const glanz = ((t * 0.6) % 1) * 18 - 12;
+    ctx.fillStyle = rgba("#ffcf8a", 0.35);
+    ctx.fillRect(sx + glanz * 0.5 - 1.5, fy + 12, 3, fh - 14);
+    ctx.fillStyle = rgba("#3a2a20", 0.9);
+    ctx.fillRect(sx - 1, fy, 2, fh);
+    // Der Mann hinter der Theke, wiegt sich beim Schneiden
+    const sway = Math.sin(t * 1.4) * 2;
+    const cut = Math.max(0, Math.sin(t * 5.2)) * 3;
+    const mx = fx + fw * 0.6 + sway;
+    ctx.fillStyle = rgba("#2a1608", 0.82);
+    ctx.beginPath();
+    ctx.arc(mx, fy + fh * 0.3, 8, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(mx - 14, fy + fh * 0.3 + 8, 28, fh, 7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(mx - 26 - cut, fy + fh * 0.3 + 14, 16, 6, 3);
+    ctx.fill();
+    // Theke
+    ctx.fillStyle = rgba("#3b2416", 0.75);
+    ctx.fillRect(fx, fy + fh * 0.8, fw, fh * 0.2);
+    ctx.restore();
+    warmGlow(ctx, th.x, th.y, 170, 0.22);
+  }
+
+  const sg = markerAt("diyaro", "schild", x, gy);
+  if (sg) {
+    // Leuchtkasten: lockt, solange man noch bestellen kann
+    const a = active ? 0.16 + Math.sin(t * 2.4) * 0.06 : 0.07;
+    warmGlow(ctx, sg.x, sg.y, 110, a, "#e8ffd8");
+  }
+  const la = markerAt("diyaro", "laterne", x, gy);
+  if (la) warmGlow(ctx, la.x, la.y, 70, 0.3);
+
+  // Dampf aus dem Abzug
+  ctx.fillStyle = rgba("#c9d6ea", 0.05);
+  for (let i = 0; i < 3; i++) {
+    const p = (t * 0.25 + i * 0.33) % 1;
+    ctx.beginPath();
+    ctx.arc(x - 60 + Math.sin(p * 5 + i) * 10, gy - 200 - p * 60, 8 + p * 20, 0, TAU);
+    ctx.fill();
+  }
+}
+
+/** Zuhause als gemalte Kulisse (nach dem Foto, im Winter): Fensterlicht atmet, Lichterkette funkelt. */
+function drawHaus(ctx: Ctx, x: number, t: number): void {
+  const gy = groundY(x);
+  lightPool(ctx, x + 40, gy, 220, 0.22);
+  drawKulisse(ctx, "haus", x, gy);
+  const flick = 0.9 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.02;
+  for (const [key, r, a] of [
+    ["fenster_eg", 190, 0.2],
+    ["fenster_og", 120, 0.14],
+    ["fenster_kueche", 80, 0.14],
+  ] as const) {
+    const m = markerAt("haus", key, x, gy);
+    if (m) warmGlow(ctx, m.x, m.y, r, a * flick, PAL.windowLight);
+  }
+  const lamp = markerAt("haus", "tuerlampe", x, gy);
+  if (lamp) warmGlow(ctx, lamp.x, lamp.y, 80, 0.16);
+  const st = markerAt("haus", "stern", x, gy);
+  if (st) warmGlow(ctx, st.x, st.y, 50, 0.22 + Math.sin(t * 1.7) * 0.05);
+  const fi = markerAt("haus", "fichte", x, gy);
+  if (fi) {
+    // ein paar Lichtlein funkeln drueber
+    for (let i = 0; i < 9; i++) {
+      const h = (i * 0.618) % 1;
+      const tw = Math.max(0, Math.sin(t * (1.3 + h) + i * 2.1)) ** 8;
+      if (tw < 0.05) continue;
+      const py = fi.y + 120 - h * 260;
+      const px = fi.x + Math.sin(i * 12.9) * (1 - h) * 60;
+      warmGlow(ctx, px, py, 9, 0.55 * tw, "#fff2c8");
+    }
+  }
+}
+
 // ------------------------------------------------------------------ Zuhause
 
 export function drawHome(ctx: Ctx, x: number, t: number): void {
+  if (kulisseReady("haus")) {
+    drawHaus(ctx, x, t);
+    return;
+  }
   const gy = groundY(x);
   const w = 250;
   const left = x - w / 2;

@@ -1,0 +1,60 @@
+{
+ "_info": "Ausschnitt je Mixamo-Clip. start/laenge in Mixamo-Bildern (30 fps). step = jede n-te Pose wird gezeichnet. loop = Schleife (das Bild start+laenge wird NICHT gezeichnet, es ist wieder das erste). heben = 'weg': Steighoehe der Huefte entfernen (Sprunghoehe macht das Spiel).",
+ "walk": {
+  "start": 1,
+  "laenge": 90,
+  "step": 2,
+  "loop": true
+ },
+ "run": {
+  "start": 30,
+  "laenge": 26,
+  "step": 2,
+  "loop": true
+ },
+ "idle": {
+  "start": 19,
+  "laenge": 73,
+  "step": 3,
+  "loop": true
+ },
+ "jump": {
+  "start": 1,
+  "laenge": 80,
+  "loop": false,
+  "heben": "weg",
+  "keys": [
+   21,
+   25,
+   29,
+   35,
+   37,
+   43,
+   47
+  ],
+  "phasen": {
+   "absprung": [
+    21
+   ],
+   "steigen": [
+    25,
+    29
+   ],
+   "fallen": [
+    35,
+    37
+   ],
+   "landen": [
+    43,
+    47
+   ]
+  },
+  "mitte": "huefte"
+ },
+ "fall": {
+  "start": 1,
+  "laenge": 30,
+  "step": 2,
+  "loop": false
+ }
+}

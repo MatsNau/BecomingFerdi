@@ -430,3 +430,16 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Mixamo-Rohdaten (Original liegt in ../Mixamo) und erzeugte Bilder
+art/mixamo/*.fbx
+art/render/
+art/vorlage/
+art/ferdi/render/
+
+# Fotos (privat, nur als Vorlage)
+art/referenz/*.jpg
+art/referenz/diyaro_foto.png
+
+# Blender-Sicherungskopien
+*.blend1

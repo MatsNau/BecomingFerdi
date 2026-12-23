@@ -1,0 +1,78 @@
+{
+ "ebenen": [
+  {
+   "datei": "bg/ferne_0.webp",
+   "f": 0.1,
+   "base": -22,
+   "w": 1874,
+   "h": 230,
+   "anker": 170,
+   "px": 2.0,
+   "x0": -40,
+   "cam_min": -300,
+   "lichter": [
+    {
+     "x": 180,
+     "y": 81.3,
+     "art": "warn"
+    },
+    {
+     "x": 255,
+     "y": 87.2,
+     "art": "warn"
+    },
+    {
+     "x": 330,
+     "y": 93.1,
+     "art": "warn"
+    },
+    {
+     "x": 1420,
+     "y": 97.5,
+     "art": "warn"
+    },
+    {
+     "x": 1500,
+     "y": 103.3,
+     "art": "warn"
+    }
+   ]
+  },
+  {
+   "datei": "bg/ferne_1.webp",
+   "f": 0.2,
+   "base": 4,
+   "w": 2388,
+   "h": 180,
+   "anker": 120,
+   "px": 2.0,
+   "x0": -40,
+   "cam_min": -300,
+   "lichter": []
+  },
+  {
+   "datei": "bg/ferne_2.webp",
+   "f": 0.34,
+   "base": 30,
+   "w": 3108,
+   "h": 210,
+   "anker": 150,
+   "px": 2.0,
+   "x0": -40,
+   "cam_min": -300,
+   "lichter": []
+  },
+  {
+   "datei": "bg/ferne_3.webp",
+   "f": 0.52,
+   "base": 52,
+   "w": 4033,
+   "h": 140,
+   "anker": 90,
+   "px": 2.0,
+   "x0": -40,
+   "cam_min": -300,
+   "lichter": []
+  }
+ ]
+}

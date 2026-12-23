@@ -1,6 +1,7 @@
 import { makeNoise1D, mulberry32, rgba, TAU } from "../core/math.ts";
 import { groundY, LEVEL, WATER_Y } from "../game/level.ts";
 import { PAL } from "./palette.ts";
+import BG from "./bg_layers.json";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -138,8 +139,82 @@ function treeLine(ctx: Ctx, view: View, camX: number, factor: number, baseY: num
   }
 }
 
+// ------------------------------------------------------------ gemalte Ebenen
+// Aus Blender (art/tools/hintergrund_ferne.py): 3D-Landschaft, je Parallax-Ebene gerendert und mit
+// Kuwahara "gemalt". Solange die Bilder laden (oder falls sie fehlen), zeichnet der alte prozedurale Weg.
+
+interface BgLight {
+  x: number;
+  y: number;
+  art: string;
+}
+interface BgLayer {
+  datei: string;
+  f: number;
+  base: number;
+  w: number;
+  h: number;
+  anker: number;
+  px: number;
+  cam_min: number;
+  lichter: BgLight[];
+}
+
+const LAYERS = (BG as { ebenen: BgLayer[] }).ebenen;
+const RAND = 40;
+const images = LAYERS.map((l) => {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = l.datei;
+  return img;
+});
+const ready = (): boolean => images.every((i) => i.complete && i.naturalWidth > 0);
+
+function paintedLayer(ctx: Ctx, view: View, camX: number, horizon: number, i: number, time: number): void {
+  const l = LAYERS[i];
+  const img = images[i];
+  const off = (camX - l.cam_min) * l.f + RAND; // Bild-x am linken Bildschirmrand
+  const top = Math.round(horizon + l.base - l.anker);
+  const sx = Math.max(0, off * l.px);
+  const sw = Math.min(img.naturalWidth - sx, view.w * l.px);
+  if (sw > 0) ctx.drawImage(img, sx, 0, sw, img.naturalHeight, sx / l.px - off, top, sw / l.px, l.h);
+  // Warnlichter der Windraeder blinken gemeinsam (wie im echten Windpark)
+  const blink = Math.max(0, Math.sin(time * 2.1)) ** 6;
+  for (const li of l.lichter) {
+    const x = li.x - off;
+    if (x < -10 || x > view.w + 10) continue;
+    const y = top + li.y;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+    g.addColorStop(0, rgba("#ff4030", 0.85 * blink));
+    g.addColorStop(1, rgba("#ff4030", 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 9, y - 9, 18, 18);
+    ctx.fillStyle = rgba("#ffb0a0", blink);
+    ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+  }
+}
+
+function fogBand(ctx: Ctx, view: View, horizon: number): void {
+  const fog = ctx.createLinearGradient(0, horizon - 26, 0, horizon + 60);
+  fog.addColorStop(0, rgba("#7f9bc4", 0));
+  fog.addColorStop(0.5, rgba("#7f9bc4", 0.075));
+  fog.addColorStop(1, rgba("#7f9bc4", 0));
+  ctx.fillStyle = fog;
+  ctx.fillRect(-20, horizon - 26, view.w + 40, 86);
+}
+
 export function drawFarLayers(ctx: Ctx, view: View, camX: number, camY: number, time: number): void {
   const horizon = view.h * 0.58 - camY * 0.06;
+
+  if (ready()) {
+    paintedLayer(ctx, view, camX, horizon, 0, time);
+    paintedLayer(ctx, view, camX, horizon, 1, time);
+    fogBand(ctx, view, horizon);
+    paintedLayer(ctx, view, camX, horizon, 2, time);
+    paintedLayer(ctx, view, camX, horizon, 3, time);
+    nearField(ctx, view, camX, horizon, time);
+    return;
+  }
 
   hillLayer(ctx, view, camX, 0.1, horizon - 22, 16, 0.0011, PAL.hillFar, hillFar);
   church(ctx, view, camX, 0.1, horizon - 22);
@@ -168,6 +243,10 @@ export function drawFarLayers(ctx: Ctx, view: View, camX: number, camY: number, 
     ctx.stroke();
   }
 
+  nearField(ctx, view, camX, horizon, time);
+}
+
+function nearField(ctx: Ctx, view: View, camX: number, horizon: number, time: number): void {
   hillLayer(
     ctx,
     view,

@@ -35,6 +35,10 @@ export interface FerdiPose {
   warm: number;
   time: number;
   inWater: boolean;
+  /** Steht wirklich auf dem Boden (air ist geglaettet). */
+  grounded?: boolean;
+  /** 0..1, wie hart die letzte Landung war. */
+  landImpact?: number;
 }
 
 interface Pt {

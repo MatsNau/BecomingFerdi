@@ -1,0 +1,130 @@
+{
+ "fall": {
+  "datei": "ferdi/fall.webp",
+  "n": 15,
+  "fw": 137,
+  "fh": 187,
+  "dichte": 2,
+  "ax": 64.3,
+  "ay": 171.09,
+  "halten": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "loop": false,
+  "phasen": {}
+ },
+ "idle": {
+  "datei": "ferdi/idle.webp",
+  "n": 25,
+  "fw": 85,
+  "fh": 173,
+  "dichte": 2,
+  "ax": 29.84,
+  "ay": 170.16,
+  "halten": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   1
+  ],
+  "loop": true,
+  "phasen": {}
+ },
+ "jump": {
+  "datei": "ferdi/jump.webp",
+  "n": 7,
+  "fw": 103,
+  "fh": 171,
+  "dichte": 2,
+  "ax": 43.26,
+  "ay": 165.3,
+  "halten": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "loop": false,
+  "phasen": {
+   "absprung": [
+    1
+   ],
+   "steigen": [
+    2,
+    3
+   ],
+   "fallen": [
+    4,
+    5
+   ],
+   "landen": [
+    6,
+    7
+   ]
+  }
+ },
+ "run": {
+  "datei": "ferdi/run.webp",
+  "n": 13,
+  "fw": 135,
+  "fh": 159,
+  "dichte": 2,
+  "ax": 67.31,
+  "ay": 156.05,
+  "halten": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "loop": true,
+  "phasen": {}
+ }
+}

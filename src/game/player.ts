@@ -160,7 +160,10 @@ export class Player {
     // ---------------------------------------------------------- Schrittzyklus
     const prevPhase = this.walkPhase;
     if (this.grounded && Math.abs(this.vx) > 6) {
-      this.walkPhase += (Math.abs(this.vx) / 26) * dt * Math.PI;
+      // Ein Schritt = pi. Schrittlaenge passend zu den gezeichneten Zyklen (Gehen kurz, Rennen lang).
+      const sp = Math.abs(this.vx);
+      const stepLen = 58 + 40 * clamp((sp - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1);
+      this.walkPhase += (Math.max(sp, 40) / stepLen) * dt * Math.PI;
       if (Math.floor(prevPhase / Math.PI) !== Math.floor(this.walkPhase / Math.PI)) {
         this.stepped = true;
       }

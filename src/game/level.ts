@@ -73,9 +73,9 @@ function buildTerrain(): Float32Array {
 
     y = flattenTo(y, x, -900, 720, GROUND_BASE + 6, 130); // Festplatz
     y = flattenTo(y, x, 760, 1500, GROUND_BASE - 2, 130); // Dorfstrasse
-    y = flattenTo(y, x, 1660, 2010, GROUND_BASE + 2, 110); // Imbiss-Parkplatz
+    y = flattenTo(y, x, 1560, 2070, GROUND_BASE + 2, 110); // Imbiss-Parkplatz
     y = flattenTo(y, x, 3210, 4470, GROUND_BASE - 8, 150); // Weide
-    y = flattenTo(y, x, 4980, 6200, GROUND_BASE + 4, 170); // Zuhause
+    y = flattenTo(y, x, 4740, 6200, GROUND_BASE + 4, 170); // Zuhause
 
     const k = clamp(1 - Math.abs(x - d.center) / d.half, 0, 1);
     y += d.depth * (k * k * (3 - 2 * k));
@@ -150,7 +150,7 @@ export const PROPS: readonly Prop[] = [
   { kind: "fence", x: LEVEL.pastureOut, seed: 17 },
   { kind: "pole", x: 4640, seed: 18 },
   { kind: "bale", x: 4720, seed: 19 },
-  { kind: "bush", x: 4900, seed: 20 },
+  { kind: "bush", x: 4560, seed: 20 },
   { kind: "home", x: 5290, seed: 21 },
 ];
 
