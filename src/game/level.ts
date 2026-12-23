@@ -37,7 +37,7 @@ export interface CowSpawn {
 export const GROUND_BASE = 420;
 
 const X0 = -900;
-const X1 = 6200;
+const X1 = 7400;
 const STEP = 16;
 const COUNT = Math.ceil((X1 - X0) / STEP) + 1;
 
@@ -52,10 +52,29 @@ export const LEVEL = {
   pastureOut: 4400,
   /** Hierhin geht es zurueck, wenn die Herde losrennt. */
   checkpointX: 3306,
-  /** Ferdi geht durch die Garage rein (Tormitte, 7,25 m links vom Haus bei 5290). */
-  doorX: 5000,
-  endX: 5300,
+  /** Huegel vor dem Baggersee: Anlauf nehmen, unten Schwung mitnehmen. */
+  hill: { x0: 4560, top0: 4800, top1: 4880, x1: 5130, h: 112 },
+  /** Hierhin geht es zurueck, wenn Ferdi im See landet (oben auf dem Huegel). */
+  lakeRespawnX: 4840,
+  /** Baggersee: Ufer bei x0 (Absprungkante), Strand bei x1. */
+  lake: { x0: 5150, x1: 5800, waterY: GROUND_BASE + 32, bedY: GROUND_BASE + 190 },
+  /** Bagger im Hintergrund, mitten ueber dem See. */
+  baggerX: 5470,
+  /** Ferdi geht durch die Garage rein (Tormitte, 7,25 m links vom Haus). */
+  homeX: 6600,
+  doorX: 6310,
+  endX: 6610,
 } as const;
+
+/** Das Boot: liegt anfangs ausserhalb normaler Sprungweite und faehrt los, sobald Ferdi drauf steht. */
+export const BOAT_W = 100;
+export const BOAT_START = LEVEL.lake.x0 + 205;
+export const BOAT_END = LEVEL.lake.x1 - BOAT_W - 2;
+export const BOAT: Box = { x: BOAT_START, y: LEVEL.lake.waterY - 8, w: BOAT_W, h: 14 };
+
+export function inLake(x: number): boolean {
+  return x > LEVEL.lake.x0 && x < LEVEL.lake.x1;
+}
 
 function flattenTo(y: number, x: number, a: number, b: number, target: number, blend: number) {
   const w = smoothstep(a - blend, a, x) * (1 - smoothstep(b, b + blend, x));
@@ -76,10 +95,26 @@ function buildTerrain(): Float32Array {
     y = flattenTo(y, x, 760, 1500, GROUND_BASE - 2, 130); // Dorfstrasse
     y = flattenTo(y, x, 1560, 2070, GROUND_BASE + 2, 110); // Imbiss-Parkplatz
     y = flattenTo(y, x, 3210, 4470, GROUND_BASE - 8, 150); // Weide
-    y = flattenTo(y, x, 4740, 6200, GROUND_BASE + 4, 170); // Zuhause
+    y = flattenTo(y, x, 4560, 5150, GROUND_BASE, 90); // Huegel-Fuss und Ufer
+    y = flattenTo(y, x, 6000, 7400, GROUND_BASE + 4, 170); // Zuhause
 
     const k = clamp(1 - Math.abs(x - d.center) / d.half, 0, 1);
     y += d.depth * (k * k * (3 - 2 * k));
+
+    // Huegel: sanft rauf, oben kurz flach, dann lang und steil genug runter bis an die Uferkante
+    const h = LEVEL.hill;
+    y -= h.h * smoothstep(h.x0, h.top0, x) * (1 - smoothstep(h.top1, h.x1, x));
+
+    // Baggersee: steile Kante am Ufer, tiefer Grund, unter Wasser zum Strand hin flacher
+    const L = LEVEL.lake;
+    if (x > L.x0 && x < L.x1) {
+      const wall = smoothstep(L.x0, L.x0 + 34, x);
+      const rise = smoothstep(L.x1 - 150, L.x1 - 4, x);
+      y = lerp(lerp(GROUND_BASE, L.bedY, wall), L.waterY + 16, rise);
+    } else if (x >= L.x1) {
+      // Strand: Kiesbank auf Bootshoehe, dann hinauf zum Feldweg
+      y = lerp(L.waterY - 8, y, smoothstep(L.x1, L.x1 + 220, x));
+    }
 
     t[i] = y;
   }
@@ -127,7 +162,7 @@ export const SOLIDS: readonly Box[] = [
   bale(3026),
   gate(LEVEL.pastureIn),
   gate(LEVEL.pastureOut),
-  bale(4720),
+  BOAT,
 ];
 
 // --------------------------------------------------------------------- Kulisse
@@ -149,10 +184,12 @@ export const PROPS: readonly Prop[] = [
   { kind: "fence", x: LEVEL.pastureIn, seed: 15 },
   { kind: "trough", x: 3900, seed: 16 },
   { kind: "fence", x: LEVEL.pastureOut, seed: 17 },
-  { kind: "pole", x: 4640, seed: 18 },
-  { kind: "bale", x: 4720, seed: 19 },
-  { kind: "bush", x: 4560, seed: 20 },
-  { kind: "home", x: 5290, seed: 21 },
+  { kind: "bush", x: 4520, seed: 20 },
+  { kind: "pole", x: 4680, seed: 18 },
+  { kind: "bush", x: 4960, seed: 19 },
+  { kind: "bush", x: 5990, seed: 22 },
+  { kind: "pole", x: 6080, seed: 23 },
+  { kind: "home", x: LEVEL.homeX, seed: 21 },
 ];
 
 /** Die zweite Kuh steht bewusst dicht hinter der ersten - Rhythmus zum Lesen. */
@@ -178,7 +215,7 @@ const LIGHTS: readonly LightSource[] = [
   { x: 980, reach: 210, strength: 0.55 },
   { x: 1450, reach: 210, strength: 0.55 },
   { x: LEVEL.donerX, reach: 300, strength: 1 },
-  { x: 5290, reach: 340, strength: 0.85 },
+  { x: LEVEL.homeX, reach: 340, strength: 0.85 },
 ];
 
 /** Wie warm eine Figur an Position x angeleuchtet wird (0..1). */

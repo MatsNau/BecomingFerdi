@@ -33,7 +33,8 @@ export const BEATS: readonly { x: number; text: string; seconds?: number }[] = [
   { x: 2050, text: "Ab hier ist nur noch Feld.", seconds: 3.5 },
   { x: 3160, text: "Kühe. Natürlich Kühe.", seconds: 3.5 },
   { x: 4460, text: "Kein Muh. Sauber.", seconds: 3.5 },
-  { x: 4960, text: "Da hinten. Küchenlicht ist noch an.", seconds: 4 },
+  { x: 5860, text: "Trockenen Fußes. Fast.", seconds: 3.2 },
+  { x: 6060, text: "Da hinten. Küchenlicht ist noch an.", seconds: 4 },
 ];
 
 export const HINTS = {
@@ -45,6 +46,10 @@ export const HINTS = {
   stampedeAgain: "Nicht rennen. Warten.",
   soberedByFright: "Der Schreck macht erstaunlich nüchtern.",
   ditch: "Nasse Schuhe.",
+  lake: "Der Baggersee. Rennend den Hügel runter, dann rauf aufs Boot.",
+  lakeFail: "Platsch. Mehr Anlauf!",
+  lakeFailAgain: "Ganz oben loslaufen und RENNEN halten.",
+  boat: "Ahoi.",
 };
 
 export const HUD = {

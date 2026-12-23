@@ -16,7 +16,9 @@ import {
 } from "../render/hud.ts";
 import type { PostFX } from "../render/postfx.ts";
 import {
+  drawBagger,
   drawBale,
+  drawBoat,
   drawBush,
   drawBusstop,
   drawCow,
@@ -30,11 +32,13 @@ import {
   drawTrough,
 } from "../render/props.ts";
 import { Herd } from "./cows.ts";
-import { groundY, LEVEL, PROPS, tentIntensity, warmthAt } from "./level.ts";
-import { HEIGHT, Player, RUN_SPEED } from "./player.ts";
+import { BOAT, BOAT_END, BOAT_START, groundY, inLake, LEVEL, PROPS, tentIntensity, warmthAt } from "./level.ts";
+import { HALF_W, HEIGHT, Player, RUN_SPEED } from "./player.ts";
 import { BEATS, HINTS } from "./story.ts";
 
-type Mode = "title" | "play" | "stampede" | "arriving" | "done";
+type Mode = "title" | "play" | "stampede" | "sinking" | "arriving" | "done";
+
+const BOAT_SPEED = 95;
 
 const START_DRUNK = 0.85;
 const DONER_DRUNK = 0.26;
@@ -71,6 +75,10 @@ export class Act1 {
   private shake = 0;
   private frightHinted = false;
 
+  private boatState: "wait" | "go" | "moored" = "wait";
+  private boatV = 0;
+  private lakeFails = 0;
+
   constructor(private readonly audio: GameAudio) {
     this.reset();
   }
@@ -94,6 +102,8 @@ export class Act1 {
     this.flash = 0;
     this.shake = 0;
     this.frightHinted = false;
+    this.lakeFails = 0;
+    this.resetBoat();
 
     // Testhilfe: ?x=2300 startet direkt im Spiel an dieser Stelle (fuer Screenshots/Tests)
     const dbgX = Number(new URLSearchParams(location.search).get("x"));
@@ -150,6 +160,10 @@ export class Act1 {
         this.updateStampede(dt);
         break;
 
+      case "sinking":
+        this.updateSinking(dt);
+        break;
+
       case "arriving":
         this.updateArriving(dt, input);
         break;
@@ -188,7 +202,13 @@ export class Act1 {
       }
     }
 
+    this.updateBoat(dt);
     p.update(dt, this.time, input);
+
+    if (inLake(p.x) && p.y > LEVEL.lake.waterY + 10) {
+      this.startSinking();
+      return;
+    }
 
     if (p.stepped) this.audio.step(p.speedRatio);
     if (p.justLanded > 0) {
@@ -228,6 +248,7 @@ export class Act1 {
       this.orderProgress += dt / ORDER_SECONDS;
       if (this.orderProgress >= 1) {
         this.donerTaken = true;
+        this.orderProgress = 0; // sonst bleibt der volle Ring ueber Ferdi stehen
         this.eatFrom = p.drunk;
         p.state = "eating";
         p.stateT = 0;
@@ -258,6 +279,65 @@ export class Act1 {
     if (x > LEVEL.pastureIn + 40 && !this.firedBeats.has(-1)) {
       this.firedBeats.add(-1);
       this.say(HINTS.cows, 5);
+    }
+    // Oben auf dem Huegel sieht man den See - jetzt erklaeren, wie man rueberkommt.
+    if (x > LEVEL.hill.top0 - 30 && !this.firedBeats.has(-2)) {
+      this.firedBeats.add(-2);
+      this.say(HINTS.lake, 5);
+    }
+  }
+
+  // ------------------------------------------------------------------ Baggersee
+
+  private resetBoat(): void {
+    BOAT.x = BOAT_START;
+    this.boatState = "wait";
+    this.boatV = 0;
+  }
+
+  /** Das Boot faehrt los, sobald Ferdi drauf steht, und nimmt ihn mit ans andere Ufer. */
+  private updateBoat(dt: number): void {
+    const p = this.player;
+    const onBoat =
+      p.grounded && Math.abs(p.y - BOAT.y) < 1.5 && p.x + HALF_W > BOAT.x && p.x - HALF_W < BOAT.x + BOAT.w;
+    if (this.boatState === "wait" && onBoat) {
+      this.boatState = "go";
+      this.say(HINTS.boat, 2);
+    }
+    if (this.boatState !== "go") return;
+    this.boatV = Math.min(BOAT_SPEED, this.boatV + 70 * dt);
+    let dx = this.boatV * dt;
+    if (BOAT.x + dx >= BOAT_END) {
+      dx = BOAT_END - BOAT.x;
+      this.boatState = "moored";
+      this.boatV = 0;
+    }
+    BOAT.x += dx;
+    if (onBoat) p.x += dx;
+  }
+
+  private startSinking(): void {
+    this.mode = "sinking";
+    this.modeT = 0;
+    this.lakeFails++;
+    this.player.state = "down";
+    this.player.stateT = 0;
+    this.player.vx *= 0.3;
+    this.audio.splash();
+    this.shake = 4;
+  }
+
+  private updateSinking(dt: number): void {
+    const p = this.player;
+    p.update(dt, this.time, IDLE_INPUT);
+    p.vy = Math.min(p.vy, 140); // Wasser bremst
+    if (this.modeT > 0.8) this.fade = damp(this.fade, 1, 4.5, dt);
+    if (this.modeT > 1.7) {
+      p.reset(LEVEL.lakeRespawnX);
+      this.resetBoat();
+      this.mode = "play";
+      this.modeT = 0;
+      this.say(this.lakeFails >= 2 ? HINTS.lakeFailAgain : HINTS.lakeFail, 3.2);
     }
   }
 
@@ -321,7 +401,8 @@ export class Act1 {
     const lookahead = p.facing * 40 * clamp(Math.abs(p.vx) / RUN_SPEED + 0.35, 0, 1);
     const tx = p.x - view.w * 0.42 + lookahead;
     // Am Ziel weiter nach oben schauen, damit das ganze Haus ins Bild passt
-    const ty = p.y - view.h * (0.68 + 0.13 * smoothstep(LEVEL.doorX - 600, LEVEL.doorX - 220, p.x));
+    const footY = this.mode === "sinking" ? LEVEL.lake.waterY : p.y; // beim Untergehen nicht hinterher tauchen
+    const ty = footY - view.h * (0.68 + 0.13 * smoothstep(LEVEL.doorX - 600, LEVEL.doorX - 220, p.x));
 
     this.camX = damp(this.camX, tx, 4.2, dt);
     this.camY = damp(this.camY, ty, 3.0, dt);
@@ -348,7 +429,9 @@ export class Act1 {
 
     const x0 = camX - 60;
     const x1 = camX + view.w + 60;
-    drawGround(sctx, x0, x1, camY + view.h + 200);
+    // Der Bagger steht weit hinten ueberm See: zieht langsamer vorbei als der Boden (Parallax)
+    drawBagger(sctx, LEVEL.baggerX + (camX - (LEVEL.baggerX - view.w * 0.5)) * 0.35, LEVEL.lake.waterY, x0, x1, this.time);
+    drawGround(sctx, x0, x1, camY + view.h + 200, this.time);
 
     for (const prop of PROPS) {
       const margin = prop.kind === "tent" || prop.kind === "home" ? 560 : prop.kind === "doner" ? 360 : 260;
@@ -390,6 +473,8 @@ export class Act1 {
       }
     }
 
+    if (BOAT.x + BOAT.w > x0 - 40 && BOAT.x < x1 + 40) drawBoat(sctx, BOAT, LEVEL.lake.waterY, this.time);
+
     for (const cow of this.herd.cows) {
       if (cow.depth <= 0.3 && cow.x > x0 - 200 && cow.x < x1 + 200) drawCow(sctx, cow, this.time);
     }
@@ -412,8 +497,17 @@ export class Act1 {
       grounded: p.grounded,
       landImpact: p.landImpact,
     };
+    const sinking = this.mode === "sinking";
+    if (sinking) {
+      // unter der Wasserlinie verschwindet er
+      sctx.save();
+      sctx.beginPath();
+      sctx.rect(p.x - 200, p.y - 400, 400, LEVEL.lake.waterY + 3 - (p.y - 400));
+      sctx.clip();
+    }
     if (spritesReady()) drawFerdiSprite(sctx, pose);
     else drawFerdi(sctx, pose);
+    if (sinking) sctx.restore();
 
     for (const cow of this.herd.cows) {
       if (cow.depth > 0.3 && cow.x > x0 - 200 && cow.x < x1 + 200) drawCow(sctx, cow, this.time);

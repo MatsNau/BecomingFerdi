@@ -25,8 +25,8 @@ if "--nur" in argv:
     NUR = {int(v) for v in argv[argv.index("--nur") + 1].split(",")}
 PX = 1.0 if VORSCHAU else 2.0
 
-# Kamera im Spiel: camX von -300 bis 5300 + 260 - 720 (schmalstes Bild); Bild bis 1280 breit
-CAM_MIN, CAM_MAX, VIEW_MAX, RAND = -300, 4840, 1280, 40
+# Kamera im Spiel: camX von -300 bis endX 6610 + 260 - 720 (schmalstes Bild); Bild bis 1280 breit
+CAM_MIN, CAM_MAX, VIEW_MAX, RAND = -300, 6150, 1280, 40
 
 # Ebenen: Parallax-Faktor (wie backdrop.ts), Grundlinie relativ zum Horizont, Bildhoehe ueber/unter der Grundlinie
 EBENEN = [
@@ -285,11 +285,11 @@ def ebene_horizont(coll, e, rng, lichter):
     # Windpark links (Zeltdisco-Seite) und rechts
     for x in (180, 255, 330, 1420, 1500):
         windrad(coll, x, 70, hoehe(x, 0.85) - 2, 66 + rng.random() * 12, rng, lichter, e["oben"])
-    # Pattensen am Ende: Kirche + Haeuserzeile mit Lichtern
-    kirche(coll, 1320, 40, hoehe(1320, 0.5) - 3, 0.8)
+    # Pattensen am Ende: Haeuserzeile mit Lichtern (keine Kirche)
+
     x = 1120
     while x < 1560:
-        if abs(x - 1330) > 30:
+        if True:
             haus(coll, x, 30 + rng.random() * 10, hoehe(x, 0.4) - 3, rng, 0.6 + rng.random() * 0.2, 0.7)
         x += 18 + rng.random() * 12
     for i in range(46):                              # Strassenlaternen als Lichtpunkte

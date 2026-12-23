@@ -1,5 +1,5 @@
 import { approach, clamp, damp, makeNoise1D } from "../core/math.ts";
-import { groundY, inDitch, SOLIDS, WATER_Y } from "./level.ts";
+import { groundSlope, groundY, inDitch, SOLIDS, WATER_Y } from "./level.ts";
 
 export const WALK_SPEED = 132;
 export const RUN_SPEED = 258;
@@ -44,6 +44,8 @@ export class Player {
 
   inWater = false;
   wasInWater = false;
+  /** 0..1, Schwung vom Bergab-Rennen. */
+  boost = 0;
 
   walkPhase = 0;
   /** Wird true fuer genau einen Frame, wenn ein Fuss aufsetzt. */
@@ -73,6 +75,7 @@ export class Player {
     this.noiseLevel = 0;
     this.inWater = false;
     this.wasInWater = false;
+    this.boost = 0;
   }
 
   get speedRatio(): number {
@@ -108,9 +111,17 @@ export class Player {
       dir = this.autoDir;
     }
 
+    // ---------------------------------------------------------- Schwung
+    // Bergab rennen laedt Schwung auf (bis +45 % Tempo); in der Luft bleibt er, am Boden ohne Gefaelle verfliegt er.
+    if (this.grounded) {
+      const downhill = groundSlope(this.x) * dir;
+      if (wantRun && downhill > 0.15) this.boost = Math.min(1, this.boost + downhill * dt * 3.2);
+      else this.boost = Math.max(0, this.boost - dt * (wantRun && dir !== 0 ? 0.9 : 3));
+    }
+
     // ---------------------------------------------------------- Horizontal
     const drunkPenalty = 1 - this.drunk * 0.14;
-    let maxSpeed = (wantRun ? RUN_SPEED : WALK_SPEED) * drunkPenalty;
+    let maxSpeed = (wantRun ? RUN_SPEED * (1 + 0.45 * this.boost) : WALK_SPEED) * drunkPenalty;
     if (this.state === "auto") maxSpeed = WALK_SPEED * 0.85;
     if (this.inWater) maxSpeed *= 0.5;
 
@@ -138,12 +149,15 @@ export class Player {
     this.resolveHorizontal();
 
     const prevFeet = this.y;
+    const wasGrounded = this.grounded;
     this.vy = Math.min(this.vy + GRAVITY * dt, 1200);
     this.y += this.vy * dt;
     this.grounded = false;
     this.resolveVertical(prevFeet);
 
     const gy = groundY(this.x);
+    // Bergab mit Tempo am Boden kleben bleiben, statt ueber den Hang zu huepfen
+    if (!this.grounded && wasGrounded && this.vy >= 0 && this.y < gy && gy - this.y < 14) this.y = gy;
     if (this.y >= gy) {
       if (!this.grounded && this.vy > 60) this.onLand();
       this.y = gy;

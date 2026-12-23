@@ -2,6 +2,7 @@ import { clamp, lerp, mulberry32, rgba, TAU } from "../core/math.ts";
 import type { Cow } from "../game/cows.ts";
 import { BALE_H, BALE_W, GATE_H, groundY } from "../game/level.ts";
 import { VILLAGE } from "../game/story.ts";
+import { drawFigur, figurReady, type FigurName } from "./figuren.ts";
 import { drawKulisse, kulisseReady, markerAt } from "./kulissen.ts";
 import { PAL } from "./palette.ts";
 
@@ -88,7 +89,20 @@ export function drawTent(ctx: Ctx, x: number, t: number): void {
   ctx.fillStyle = g;
   ctx.fillRect(doorX, gy - doorH, doorW, doorH);
 
-  // Tanzende Silhouetten
+  // Tanzende Leute (Mixamo-Sprites), sonst Silhouetten
+  const dancers: FigurName[] = ["tanz1", "tanz2", "tanz3"];
+  if (dancers.every(figurReady)) {
+    // hinten im Zelt etwas kleiner und dunkler, vorne groesser
+    ctx.globalAlpha = 0.75;
+    drawFigur(ctx, "tanz3", doorX + 46, gy - 4, 31, t, 0.4);
+    ctx.globalAlpha = 1;
+    drawFigur(ctx, "tanz2", doorX + 16, gy, 35, t, 1.1);
+    drawFigur(ctx, "tanz1", doorX + 40, gy + 2, 37, t);
+    ctx.restore();
+    warmGlow(ctx, doorX + doorW / 2, gy - 60, 150, 0.3);
+    drawTentRopes(ctx, x, left, right, eave);
+    return;
+  }
   ctx.fillStyle = rgba("#1a0d06", 0.85);
   for (let i = 0; i < 3; i++) {
     const px = doorX + 14 + i * 20;
@@ -104,7 +118,10 @@ export function drawTent(ctx: Ctx, x: number, t: number): void {
   ctx.restore();
 
   warmGlow(ctx, doorX + doorW / 2, gy - 60, 150, 0.3);
+  drawTentRopes(ctx, x, left, right, eave);
+}
 
+function drawTentRopes(ctx: Ctx, x: number, left: number, right: number, eave: number): void {
   // Abspannseile
   ctx.strokeStyle = rgba("#26344c", 0.9);
   ctx.lineWidth = 1.4;
@@ -264,18 +281,22 @@ function drawDiyaro(ctx: Ctx, x: number, t: number, active: boolean): void {
     ctx.fillRect(sx - 1, fy, 2, fh);
     // Der Mann hinter der Theke, wiegt sich beim Schneiden
     const sway = Math.sin(t * 1.4) * 2;
-    const cut = Math.max(0, Math.sin(t * 5.2)) * 3;
     const mx = fx + fw * 0.6 + sway;
-    ctx.fillStyle = rgba("#2a1608", 0.82);
-    ctx.beginPath();
-    ctx.arc(mx, fy + fh * 0.3, 8, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(mx - 14, fy + fh * 0.3 + 8, 28, fh, 7);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(mx - 26 - cut, fy + fh * 0.3 + 14, 16, 6, 3);
-    ctx.fill();
+    if (figurReady("doener")) {
+      drawFigur(ctx, "doener", mx, gy, 40, t);
+    } else {
+      const cut = Math.max(0, Math.sin(t * 5.2)) * 3;
+      ctx.fillStyle = rgba("#2a1608", 0.82);
+      ctx.beginPath();
+      ctx.arc(mx, fy + fh * 0.3, 8, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(mx - 14, fy + fh * 0.3 + 8, 28, fh, 7);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(mx - 26 - cut, fy + fh * 0.3 + 14, 16, 6, 3);
+      ctx.fill();
+    }
     // Theke
     ctx.fillStyle = rgba("#3b2416", 0.75);
     ctx.fillRect(fx, fy + fh * 0.8, fw, fh * 0.2);
@@ -765,4 +786,95 @@ export function drawCow(ctx: Ctx, cow: Cow, t: number): void {
   }
 
   ctx.restore();
+}
+
+// ----------------------------------------------------------------- Baggersee
+
+/** Ruderboot auf dem See. box = begehbares Deck (Spieleinheiten), waterY = Wasserlinie. */
+export function drawBoat(ctx: Ctx, box: { x: number; y: number; w: number }, waterY: number, t: number): void {
+  const bob = Math.sin(t * 1.6) * 1.2;
+  const x = box.x;
+  const w = box.w;
+  const top = box.y + bob;
+  const keel = waterY + 12 + bob;
+  // Rumpf: oben breit, unten schmal, Bug rechts hochgezogen
+  ctx.fillStyle = "#3b2a20";
+  ctx.beginPath();
+  ctx.moveTo(x - 8, top - 3);
+  ctx.lineTo(x + w + 14, top - 9);
+  ctx.quadraticCurveTo(x + w + 4, keel - 2, x + w - 16, keel);
+  ctx.lineTo(x + 12, keel);
+  ctx.quadraticCurveTo(x - 4, keel - 4, x - 8, top - 3);
+  ctx.closePath();
+  ctx.fill();
+  // Planken
+  ctx.strokeStyle = rgba("#1b120d", 0.8);
+  ctx.lineWidth = 1.2;
+  for (const f of [0.38, 0.68]) {
+    ctx.beginPath();
+    ctx.moveTo(x - 4, lerp(top - 3, keel, f));
+    ctx.lineTo(x + w + 6, lerp(top - 8, keel - 2, f));
+    ctx.stroke();
+  }
+  // Dollbord mit Mondkante
+  ctx.strokeStyle = rgba(PAL.rimCold, 0.7);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, top - 3);
+  ctx.lineTo(x + w + 14, top - 9);
+  ctx.stroke();
+  // Ruder, schraeg ins Wasser
+  ctx.strokeStyle = "#5a4433";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.42, top - 6);
+  ctx.lineTo(x + w * 0.2, keel + 6);
+  ctx.stroke();
+  // Laterne am Heck
+  const lx = x + 4;
+  const ly = top - 22;
+  ctx.strokeStyle = "#1a1410";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(lx, top - 3);
+  ctx.lineTo(lx, ly + 4);
+  ctx.stroke();
+  ctx.fillStyle = rgba(PAL.warmLight, 0.95);
+  ctx.fillRect(lx - 3, ly - 4, 6, 8);
+  warmGlow(ctx, lx, ly, 60, 0.28 + Math.sin(t * 5.3) * 0.03);
+  // Wasser schwappt ueber den Rumpf
+  ctx.fillStyle = rgba(PAL.water, 0.88);
+  ctx.fillRect(x - 14, waterY + 1, w + 34, keel - waterY + 4);
+  ctx.fillStyle = rgba(PAL.waterGlint, 0.4);
+  ctx.fillRect(x - 14, waterY - 0.5 + Math.sin(t * 2.2) * 0.6, w + 34, 1.6);
+}
+
+/** Schwimmbagger mit Foerderband im Hintergrund (Kulisse aus Blender, sonst Linienzeichnung). */
+export function drawBagger(ctx: Ctx, x: number, baseY: number, x0: number, x1: number, t: number): void {
+  if (x + 420 < x0 || x - 420 > x1) return;
+  if (kulisseReady("bagger")) {
+    drawKulisse(ctx, "bagger", x, baseY);
+    const blink = Math.max(0, Math.sin(t * 2.1)) ** 6;
+    for (const key of ["warn1", "warn2"]) {
+      const m = markerAt("bagger", key, x, baseY);
+      if (m) warmGlow(ctx, m.x, m.y, 14, 0.8 * blink, "#ff4030");
+    }
+    const l = markerAt("bagger", "licht", x, baseY);
+    if (l) warmGlow(ctx, l.x, l.y, 40, 0.3);
+    return;
+  }
+  ctx.strokeStyle = "#1b2b2a";
+  ctx.fillStyle = "#1b2b2a";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 180, baseY - 150);
+  ctx.lineTo(x - 30, baseY - 40);
+  ctx.lineTo(x + 220, baseY + 6);
+  ctx.moveTo(x - 30, baseY - 40);
+  ctx.lineTo(x + 40, baseY - 150);
+  ctx.moveTo(x - 180, baseY - 160);
+  ctx.lineTo(x + 40, baseY - 150);
+  ctx.stroke();
+  ctx.fillRect(x - 200, baseY - 175, 60, 40);
+  ctx.fillRect(x - 70, baseY - 30, 70, 26);
 }

@@ -93,26 +93,6 @@ function hillLayer(
   ctx.fill();
 }
 
-function church(ctx: Ctx, view: View, camX: number, factor: number, baseY: number): void {
-  const sx = 1180 - camX * factor;
-  if (sx < -80 || sx > view.w + 80) return;
-  const y = baseY + hillFar(1180 * factor * 0.004) * 16;
-  ctx.fillStyle = PAL.hillMid;
-  ctx.beginPath();
-  ctx.moveTo(sx - 13, y);
-  ctx.lineTo(sx - 13, y - 62);
-  ctx.lineTo(sx, y - 92);
-  ctx.lineTo(sx + 13, y - 62);
-  ctx.lineTo(sx + 13, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillRect(sx + 12, y - 34, 44, 34);
-  ctx.fillStyle = rgba(PAL.windowLight, 0.5);
-  ctx.beginPath();
-  ctx.arc(sx, y - 62, 4, 0, TAU);
-  ctx.fill();
-}
-
 function treeLine(ctx: Ctx, view: View, camX: number, factor: number, baseY: number): void {
   const spacing = 96;
   const x0 = camX * factor - 60;
@@ -217,7 +197,6 @@ export function drawFarLayers(ctx: Ctx, view: View, camX: number, camY: number, 
   }
 
   hillLayer(ctx, view, camX, 0.1, horizon - 22, 16, 0.0011, PAL.hillFar, hillFar);
-  church(ctx, view, camX, 0.1, horizon - 22);
   hillLayer(ctx, view, camX, 0.2, horizon + 4, 13, 0.0022, PAL.hillMid, hillMid);
 
   // Nebelband ueber dem Feld
@@ -261,7 +240,7 @@ function nearField(ctx: Ctx, view: View, camX: number, horizon: number, time: nu
 }
 
 /** Boden, Grasnarbe und Grabenwasser - wird im Weltkoordinatensystem gezeichnet. */
-export function drawGround(ctx: Ctx, x0: number, x1: number, bottom: number): void {
+export function drawGround(ctx: Ctx, x0: number, x1: number, bottom: number, time = 0): void {
   const step = 10;
   ctx.fillStyle = PAL.ground;
   ctx.beginPath();
@@ -315,6 +294,46 @@ export function drawGround(ctx: Ctx, x0: number, x1: number, bottom: number): vo
     ctx.fillRect(d.center - d.half, WATER_Y, d.half * 2, 2.5);
     ctx.restore();
   }
+
+  // Baggersee
+  const L = LEVEL.lake;
+  if (x1 > L.x0 && x0 < L.x1) drawLake(ctx, Math.max(x0, L.x0), Math.min(x1, L.x1), time);
+}
+
+const ripple = makeNoise1D(5150);
+
+function drawLake(ctx: Ctx, a: number, b: number, time: number): void {
+  const L = LEVEL.lake;
+  const wy = L.waterY;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(a, wy);
+  for (let x = a; x <= b; x += 6) ctx.lineTo(x, Math.max(wy, groundY(x)));
+  ctx.lineTo(b, Math.max(wy, groundY(b)));
+  ctx.lineTo(b, wy);
+  ctx.closePath();
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, wy, 0, L.bedY);
+  g.addColorStop(0, "#1c3550");
+  g.addColorStop(0.25, PAL.water);
+  g.addColorStop(1, "#070d18");
+  ctx.fillStyle = g;
+  ctx.fillRect(a, wy, b - a, L.bedY - wy + 40);
+  // Mondglitzern: kurze, wandernde Striche knapp unter der Oberflaeche
+  for (let i = 0; i < 46; i++) {
+    const rx = L.x0 + ((i * 97.3) % (L.x1 - L.x0));
+    if (rx < a - 40 || rx > b + 40) continue;
+    const row = (i * 37) % 5;
+    const sh = ripple(rx * 0.01 + time * 0.5 + i);
+    const al = Math.max(0, sh) * 0.35;
+    if (al < 0.02) continue;
+    ctx.fillStyle = rgba(PAL.waterGlint, al);
+    ctx.fillRect(rx + Math.sin(time * 0.7 + i) * 6, wy + 4 + row * 7, 10 + (i % 4) * 7, 1.3);
+  }
+  ctx.restore();
+  // Wasserlinie
+  ctx.fillStyle = rgba(PAL.waterGlint, 0.35);
+  ctx.fillRect(a, wy - 0.5, b - a, 2);
 }
 
 /** Dunkles, unscharfes Gras direkt vor der Kamera. */

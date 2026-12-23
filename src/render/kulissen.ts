@@ -21,7 +21,7 @@ interface Kulisse {
   marker: Record<string, Marker>;
 }
 
-export type KulissenName = "haus" | "diyaro";
+export type KulissenName = "haus" | "diyaro" | "bagger";
 const K = DATA as unknown as Record<KulissenName, Kulisse>;
 
 const imgs: Partial<Record<KulissenName, HTMLImageElement>> = {};

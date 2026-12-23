@@ -21,7 +21,7 @@ JSON_OUT = os.path.join(ROOT, "src", "render", "kulissen.json")
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 VORSCHAU = "--vorschau" in argv
-WAHL = [a for a in argv if not a.startswith("--")] or ["haus", "diyaro"]
+WAHL = [a for a in argv if not a.startswith("--")] or ["haus", "diyaro", "bagger"]
 
 M = 40.0                       # Spieleinheiten je Meter
 DICHTE = 1.0 if VORSCHAU else 2.0  # Pixel je Spieleinheit
@@ -570,6 +570,88 @@ def baue_diyaro():
     return dict(x0=-7.9, x1=5.6, z1=5.4)
 
 
+def balken(name, x0, z0, x1, z1, dicke, y0, y1, m):
+    """Gerader Balken in der Bildebene von (x0,z0) nach (x1,z1), Tiefe y0..y1."""
+    dx, dz = x1 - x0, z1 - z0
+    l = math.hypot(dx, dz) or 1.0
+    nx, nz = -dz / l * dicke / 2, dx / l * dicke / 2
+    q = [(x0 + nx, z0 + nz), (x1 + nx, z1 + nz), (x1 - nx, z1 - nz), (x0 - nx, z0 - nz)]
+    vs = [(x, y0, z) for (x, z) in q] + [(x, y1, z) for (x, z) in q]
+    fs = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    return poly(name, vs, fs, m)
+
+
+def gitter(name, x0, z0, x1, z1, hoehe, felder, dicke, y0, y1, m):
+    """Gittermast/Fachwerkausleger: zwei Gurte im Abstand hoehe, dazwischen Diagonalen."""
+    dx, dz = x1 - x0, z1 - z0
+    l = math.hypot(dx, dz)
+    nx, nz = -dz / l * hoehe, dx / l * hoehe
+    balken(name + "_Gurt", x0, z0, x1, z1, dicke, y0, y1, m)
+    balken(name + "_Gurt2", x0 + nx, z0 + nz, x1 + nx, z1 + nz, dicke, y0, y1, m)
+    for i in range(felder):
+        a, b = i / felder, (i + 1) / felder
+        ax, az = x0 + dx * a, z0 + dz * a
+        bx, bz = x0 + dx * b, z0 + dz * b
+        balken(name + "_Diag", ax, az, bx + nx, bz + nz, dicke * 0.6, y0, y1, m)
+        balken(name + "_Pfosten", bx, bz, bx + nx, bz + nz, dicke * 0.6, y0, y1, m)
+
+
+def baue_bagger():
+    """Schwimm-/Eimerkettenbagger am Baggersee nach dem Referenzfoto (Bagger.png): Raupe, Bunker auf
+    Stelzen, schraeges Foerderband, Gitterausleger mit Abspannseilen, Band bis ins Wasser."""
+    gruen = mat("Bagger_gruen", hx("#4f7d4c"), farbe2=hx("#3d6440"), skala=1.5, rau=0.7)
+    gruen_d = mat("Bagger_gruen_dunkel", hx("#35573a"), rau=0.75)
+    stahl = mat("Stahl", hx("#3a3f44"), rau=0.6, metall=0.5)
+    rost = mat("Rost", hx("#5a3a28"), farbe2=hx("#3c2a20"), skala=3)
+    sand = mat("Sand", hx("#b8ad94"), farbe2=hx("#9c917a"), skala=0.8)
+    seil = mat("Seil", hx("#20252a"), metall=0.6, rau=0.4)
+    fenster_l = mat("Kabine_Licht", WARM, emit=3.0)
+    # Sandbank, auf der die Raupe steht
+    box("Sandbank", -11.5, 3.0, -1.5, 3.0, -0.3, 0.25, sand)
+    # Raupenfahrwerk und Maschinenhaus
+    for y in (-0.9, 1.6):
+        box("Raupe", -3.4, 0.6, y - 0.4, y + 0.4, 0.2, 1.1, stahl)
+    box("Maschinenhaus", -2.9, 0.2, -0.6, 1.6, 1.1, 2.9, gruen)
+    box("Kabinenfenster", -2.4, -1.4, -0.62, -0.6, 1.9, 2.5, fenster_l)
+    marker("licht", -1.9, 2.2)
+    punktlicht("Kabine", -1.9, -1.2, 2.2, 8, WARM)
+    # Bunker auf Stelzen (links) mit Trichtern und Gelaender
+    for xs in (-9.4, -6.6):
+        for y in (-0.6, 1.2):
+            box("Stelze", xs - 0.12, xs + 0.12, y - 0.12, y + 0.12, 0.25, 6.0, stahl)
+    balken("Kreuz", -9.4, 0.8, -6.6, 5.0, 0.12, -0.75, -0.6, stahl)
+    balken("Kreuz2", -6.6, 0.8, -9.4, 5.0, 0.12, -0.75, -0.6, stahl)
+    box("Bunker", -10.2, -5.8, -0.8, 1.4, 6.0, 7.6, gruen)
+    box("Bunker_Kopf", -10.4, -8.6, -0.8, 1.4, 7.6, 8.3, gruen_d)
+    for xt in (-9.2, -7.0):
+        poly("Trichter", [(xt - 1.0, -0.7, 6.0), (xt + 1.0, -0.7, 6.0), (xt + 0.3, -0.7, 4.8), (xt - 0.3, -0.7, 4.8),
+                          (xt - 1.0, 1.3, 6.0), (xt + 1.0, 1.3, 6.0), (xt + 0.3, 1.3, 4.8), (xt - 0.3, 1.3, 4.8)],
+             [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)], rost)
+    box("Plattform", -10.3, -4.6, -0.9, 1.5, 5.9, 6.0, stahl)
+    for i in range(8):
+        xg = -10.2 + i * 0.75
+        box("Gelaender", xg - 0.03, xg + 0.03, -0.95, -0.9, 6.0, 6.9, stahl)
+    box("Handlauf", -10.3, -4.6, -0.95, -0.9, 6.85, 6.92, stahl)
+    marker("warn1", -9.5, 8.35)
+    # Schraeges Hauptfoerderband vom Maschinenhaus hinauf zum Bunker
+    balken("Hauptband", -7.8, 8.0, -0.4, 2.4, 1.1, -0.5, 1.3, gruen)
+    balken("Hauptband_Kante", -7.8, 8.6, -0.4, 3.0, 0.14, -0.55, -0.5, gruen_d)
+    # Gitterausleger schraeg nach rechts oben, Zugstange zum Bunker, Abspannseile ins Wasser
+    gitter("Ausleger", 0.0, 2.6, 6.2, 8.6, 0.55, 9, 0.13, -0.2, 0.6, gruen)
+    balken("Zugstange", -8.8, 8.4, 6.0, 8.9, 0.12, 0.1, 0.25, gruen_d)
+    marker("warn2", 6.2, 9.1)
+    for i, (ex, ez) in enumerate([(10.6, 0.0), (11.0, 0.05), (11.4, 0.1)]):
+        balken("Seil", 6.3 + i * 0.12, 8.9 - i * 0.1, ex, ez, 0.045, -0.3, -0.25, seil)
+    # Unteres Band (Fachwerk mit Rollen) vom Fahrwerk schraeg hinunter ins Wasser
+    gitter("Unterband", 0.4, 1.6, 11.2, -0.3, 0.45, 14, 0.11, -1.2, -1.0, gruen_d)
+    for i in range(14):
+        t = (i + 0.5) / 14
+        xr, zr = 0.4 + 10.8 * t, 1.6 - 1.9 * t + 0.5
+        zyl("Rolle", xr, -1.25, zr - 0.1, 0.12, 0.12, 0.2, stahl, ecken=8)
+    balken("Stuetze", -0.2, 1.1, 1.6, 2.6, 0.18, -1.1, -0.9, stahl)
+    return dict(x0=-11.8, x1=11.8, z1=9.5, z0=-0.35)
+
+
 # ------------------------------------------------------------------ Szene, Licht, Kompositor
 
 def szene():
@@ -629,11 +711,13 @@ def kompositor(sc, groesse, hell):
 KULISSEN = {
     "haus": dict(bau=baue_haus, kuwa=4, hell=0.72),
     "diyaro": dict(bau=baue_diyaro, kuwa=3, hell=1.0),
+    # weit hinten ueberm See: kleinerer Massstab (18 statt 40 Einheiten je Meter), etwas dunkler
+    "bagger": dict(bau=baue_bagger, kuwa=3, hell=0.8, m=18.0),
 }
 
 
 def main():
-    global COLL
+    global COLL, M, PXM
     os.makedirs(OUT_GAME, exist_ok=True)
     os.makedirs(OUT_ART, exist_ok=True)
     info = {}
@@ -645,9 +729,11 @@ def main():
         sc, cam = szene()
         COLL = sc.collection
         MARKER.clear()
+        M = k.get("m", 40.0)
+        PXM = M * DICHTE
         rahmen = k["bau"]()
         x0, x1, z1 = rahmen["x0"], rahmen["x1"], rahmen["z1"]
-        z0 = -0.15                                   # etwas unter den Boden, damit nichts schwebt
+        z0 = rahmen.get("z0", -0.15)                 # etwas unter den Boden, damit nichts schwebt
         w, h = x1 - x0, z1 - z0
         r = sc.render
         r.resolution_percentage = 100

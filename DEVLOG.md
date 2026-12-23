@@ -392,3 +392,38 @@ das Haus ganz ins Bild passt.
 
 Neu rendern: `art/tools/4_ins_spiel.cmd kulissen`.
 Private Fotos liegen in `art/referenz/` und sind per `.gitignore` ausgenommen.
+
+---
+
+## 10. Stand 23.12. nachts: Garage, Baggersee, Mixamo-Figuren
+
+- **Garage:** Ferdi geht durch das halb offene Garagentor ins Haus, nicht mehr durch die Haustür
+  (`kulissen.py`, Marker `garage`).
+- **Kirche entfernt** aus der gemalten Horizont-Ebene (`hintergrund_ferne.py`) und aus dem
+  prozeduralen Ersatz. `CAM_MAX` = 6150, weil das Level jetzt bis `endX` 6610 geht.
+  Alle vier Ebenen wurden neu gerendert. **Wird das Level länger, `CAM_MAX` anpassen und die
+  Ebenen neu rendern**, sonst laufen sie rechts leer.
+- **Döner-Bug:** `orderProgress` wird nach dem Bestellen auf 0 gesetzt. Vorher blieb der volle
+  Ring für immer über Ferdi stehen.
+- **Baggersee** (neue Herausforderung zwischen Weide und Zuhause, alle Werte in `LEVEL`):
+  - Hügel 4560–5130 (112 hoch, oben flach 4800–4880), Uferkante 5150, See bis 5800
+    (`waterY` 452, Grund 610), danach Kiesstrand auf Bootshöhe. Zuhause bei 6600, `doorX` 6310.
+  - **Schwung** (`player.boost`): Rennend bergab (Gefälle > 0,15) lädt er bis 1, das gibt bis
+    zu +45 % Renntempo. In der Luft bleibt er erhalten, am Boden ohne Gefälle verfliegt er.
+    Bergab klebt Ferdi jetzt am Boden (< 14 px).
+  - **Boot** (`BOAT`, ein beweglicher Eintrag in `SOLIDS`): Deck 8 über dem Wasser, linke Kante
+    205 vor der Uferkante. Ohne Schwung reicht der Sprung bis ~180, mit Schwung bis ~250.
+    Steht Ferdi drauf, fährt es los (95 px/s) und nimmt ihn mit bis an den Strand.
+  - Im Wasser (`inLake` und Füße > waterY + 10) wird Modus `sinking` aktiv: Ferdi geht unter,
+    die Blende kommt, Neustart oben auf dem Hügel (`lakeRespawnX` 4840), das Boot geht zurück.
+    Ab dem zweiten Fehlversuch kommt ein deutlicherer Hinweis.
+- **Bagger** im Hintergrund nach Foto (`Bagger.png`): Kulisse `bagger` in `kulissen.py` mit
+  eigenem Maßstab `m=18` (statt 40). Er wird vor dem Boden gezeichnet und zieht mit
+  Parallax 0,35 vorbei. Warnlichter blinken über die Marker `warn1`/`warn2`.
+- **Nebenfiguren aus Mixamo** (`art/tools/figuren.py` → `public/figuren/*.webp`,
+  `src/render/figuren.json`, `src/render/figuren.ts`): Y-Bot aus `C:\Programming\walpurgis\Models`,
+  Kleidung per Shader nach Körperhöhe. Drei Tänzer im Zelteingang (Jazz, Dancing, Belly Dance)
+  und der Dönermann mit gescripteter Schneide-Pose (Knochen um Welt-Achsen gedreht).
+  Ohne Bilder greifen die alten Silhouetten.
+
+Neu rendern: `blender -b --factory-startup -P art/tools/figuren.py` bzw. `kulissen.py -- bagger`.
