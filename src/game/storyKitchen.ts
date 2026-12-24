@@ -124,7 +124,10 @@ export interface Look {
   style: "spiky" | "bob" | "mid" | "long" | "bun" | "short";
   skin: string;
   top: string;
-  glasses?: boolean;
+  /** Farbe des Brillengestells. */
+  glasses?: string;
+  /** Farbe der grauen Straehnen - macht die Figur aelter, samt Falten. */
+  grey?: string;
   beard?: string;
   apron?: string;
   /** Breiter (+) oder schmaler (-), Pixel je Seite. */
@@ -135,8 +138,8 @@ export interface Look {
 
 export const LOOKS: Record<"ferdi" | "claudi" | "kira" | "nina" | "claus", Look> = {
   ferdi: { hair: "#3a2a26", style: "spiky", skin: "#e0b090", top: "#7d5630", apron: "#e8dcc0" },
-  claudi: { hair: "#d9b45c", style: "bob", skin: "#e8bc9c", top: "#a83848", wide: 3 },
+  claudi: { hair: "#d9b45c", style: "bob", skin: "#e8bc9c", top: "#a83848", wide: 3, glasses: "#7a2438", grey: "#e6e0d2" },
   kira: { hair: "#ecd07c", style: "bob", skin: "#e4b494", top: "#3f7f6a", wide: -2, tall: 5 },
-  nina: { hair: "#6e4428", style: "mid", skin: "#e8bc9c", top: "#c98a2c" },
-  claus: { hair: "#5c3d28", style: "spiky", skin: "#dca888", top: "#35558a" },
+  nina: { hair: "#6e4428", style: "mid", skin: "#e8bc9c", top: "#c98a2c", glasses: "#1a1220" },
+  claus: { hair: "#5c3d28", style: "spiky", skin: "#dca888", top: "#35558a", grey: "#a39a92" },
 };

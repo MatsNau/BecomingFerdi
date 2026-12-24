@@ -238,6 +238,23 @@ export function drawBust(p: PixelCanvas, x: number, base: number, look: Look, po
       break;
   }
 
+  // Graue Schlaefen und Straehnen, Stirn- und Lachfalten
+  if (look.grey) {
+    if (look.style === "spiky") {
+      d(-8, -58, 2, 5, look.grey);
+      d(6, -58, 2, 5, look.grey);
+      d(-5, -66, 1, 5, look.grey);
+      d(4, -67, 1, 6, look.grey);
+    } else {
+      d(-8, -60, 1, 16, look.grey);
+      d(7, -60, 1, 16, look.grey);
+      d(3, -63, 1, 5, look.grey);
+    }
+    d(-3, -57, 6, 1, skinDark);
+    d(-5, -49, 1, 2, skinDark);
+    d(4, -49, 1, 2, skinDark);
+  }
+
   // Gesicht
   const blink = pose.eyesClosed || (pose.time * 0.9 + seed * 0.37) % 3.2 < 0.12;
   if (blink || pose.happy) {
@@ -254,15 +271,18 @@ export function drawBust(p: PixelCanvas, x: number, base: number, look: Look, po
     d(1, -56, 2, 1, INK);
   }
   if (look.glasses) {
-    d(-6, -55, 5, 1, INK);
-    d(1, -55, 5, 1, INK);
-    d(-6, -51, 5, 1, INK);
-    d(1, -51, 5, 1, INK);
-    d(-1, -54, 2, 1, INK);
+    for (const gx of [-6, 1]) {
+      d(gx, -55, 5, 1, look.glasses);
+      d(gx, -51, 5, 1, look.glasses);
+      d(gx, -54, 1, 3, look.glasses);
+      d(gx + 4, -54, 1, 3, look.glasses);
+    }
+    d(-1, -54, 2, 1, look.glasses);
   }
   if (look.beard) d(-6, -50, 12, 4, look.beard);
-  d(-6, -51, 2, 1, "#e08a7a");
-  d(4, -51, 2, 1, "#e08a7a");
+  const cheek = look.glasses ? -50 : -51;
+  d(-6, cheek, 2, 1, "#e08a7a");
+  d(4, cheek, 2, 1, "#e08a7a");
   if (pose.talking && Math.floor(pose.time * 8) % 2 === 0) d(-2, -49, 4, 2, "#6a2430");
   else if (pose.happy) {
     d(-3, -50, 1, 1, INK);
