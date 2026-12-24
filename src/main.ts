@@ -3,6 +3,7 @@ import { GameAudio } from "./core/audio.ts";
 import { Input } from "./core/input.ts";
 import { Screen } from "./core/screen.ts";
 import { Act1 } from "./game/act1.ts";
+import { Act2 } from "./game/act2.ts";
 import { PostFX } from "./render/postfx.ts";
 
 function need<T extends HTMLElement>(selector: string): T {
@@ -19,7 +20,42 @@ const screen = new Screen(canvas);
 const input = new Input(touchRoot);
 const audio = new GameAudio();
 const post = new PostFX();
-const act = new Act1(audio);
+
+/** Merkt sich, dass Akt 1 geschafft ist. Privatmodus darf den Speicher verweigern. */
+const SAVE_KEY = "becoming-ferdi-akt";
+function saveAct(n: number): void {
+  try {
+    localStorage.setItem(SAVE_KEY, String(n));
+  } catch {
+    /* dann eben ohne Speicherstand */
+  }
+}
+function loadAct(): number {
+  // Testhilfe: ?akt=2 springt direkt in die Kueche, ?x=... gehoert zu Akt 1
+  const params = new URLSearchParams(location.search);
+  if (params.has("x")) return 1;
+  if (params.has("akt")) return Number(params.get("akt"));
+  try {
+    return Number(localStorage.getItem(SAVE_KEY)) || 1;
+  } catch {
+    return 1;
+  }
+}
+
+let act: Act1 | Act2 = loadAct() === 2 ? makeAct2() : new Act1(audio, startAct2);
+
+function makeAct2(): Act2 {
+  return new Act2(audio, () => {
+    saveAct(1);
+    location.href = location.pathname; // sauberer Neustart, auch fuer den Ton
+  });
+}
+
+function startAct2(): void {
+  saveAct(2);
+  input.takeTaps();
+  act = makeAct2();
+}
 
 const FIXED = 1 / 60;
 const MAX_STEPS = 5;
@@ -29,7 +65,7 @@ let last = performance.now();
 function updateRotateHint(): void {
   const portrait = screen.isPortrait && input.touchVisible;
   rotateHint.hidden = !portrait;
-  touchRoot.hidden = !input.touchVisible || portrait;
+  touchRoot.hidden = !input.touchVisible || portrait || !act.usesPad;
 }
 
 function onResize(): void {
@@ -70,3 +106,8 @@ function frame(now: number): void {
 
 onResize();
 requestAnimationFrame(frame);
+
+// Nur im Dev-Server: Zugriff auf den Spielzustand fuer automatische Tests.
+if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
+  Object.defineProperty(window, "__act", { get: () => act });
+}

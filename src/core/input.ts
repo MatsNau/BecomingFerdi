@@ -28,6 +28,11 @@ export class Input {
   /** Irgendeine Eingabe seit dem letzten Abfragen - fuer Titel- und Endkarte. */
   private anyPress = false;
 
+  /** Tipps auf die Spielflaeche seit der letzten Abfrage (CSS-Pixel). */
+  private taps: { x: number; y: number; id: number }[] = [];
+  /** Finger bzw. Maustaste, die gerade gedrueckt sind. */
+  private readonly down = new Set<number>();
+
   private hasTouch = false;
   private readonly heldBy = new Map<number, Action>();
   private now = 0;
@@ -37,6 +42,10 @@ export class Input {
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.releaseAll);
     window.addEventListener("pointerdown", this.onAnyPointer, { passive: true });
+    window.addEventListener("pointerup", this.onPointerEnd, { passive: true });
+    window.addEventListener("pointercancel", this.onPointerEnd, { passive: true });
+    // Langes Halten soll am Handy kein Kontextmenue oeffnen.
+    window.addEventListener("contextmenu", (e) => e.preventDefault());
 
     for (const btn of Array.from(touchRoot.querySelectorAll<HTMLElement>(".btn"))) {
       const action = btn.dataset.act as Action | undefined;
@@ -77,6 +86,16 @@ export class Input {
     const v = this.anyPress;
     this.anyPress = false;
     return v;
+  }
+
+  takeTaps(): { x: number; y: number; id: number }[] {
+    const t = this.taps;
+    this.taps = [];
+    return t;
+  }
+
+  isPointerDown(id: number): boolean {
+    return this.down.has(id);
   }
 
   consumeJump(bufferSeconds: number): boolean {
@@ -124,8 +143,15 @@ export class Input {
     this.set(action, false);
   };
 
-  private readonly onAnyPointer = (): void => {
+  private readonly onAnyPointer = (e: PointerEvent): void => {
     this.anyPress = true;
+    this.down.add(e.pointerId);
+    this.taps.push({ x: e.clientX, y: e.clientY, id: e.pointerId });
+    if (this.taps.length > 8) this.taps.shift();
+  };
+
+  private readonly onPointerEnd = (e: PointerEvent): void => {
+    this.down.delete(e.pointerId);
   };
 
   private onButtonDown(e: PointerEvent, btn: HTMLElement, action: Action): void {
@@ -149,6 +175,7 @@ export class Input {
   private readonly releaseAll = (): void => {
     this.left = this.right = this.run = this.jumpHeld = false;
     this.heldBy.clear();
+    this.down.clear();
     for (const btn of Array.from(this.touchRoot.querySelectorAll(".btn"))) {
       btn.classList.remove("is-down");
     }

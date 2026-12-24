@@ -19,10 +19,10 @@ export const TITLE = {
 export const END = {
   act: "AKT 1",
   line: "Heimweg geschafft.",
-  next: "Akt 2 — Der Garten",
-  nextNote: "folgt",
-  retryTouch: "Tippen für nochmal",
-  retryKeys: "Leertaste für nochmal",
+  next: "Akt 2 — Drei Gänge",
+  nextNote: "am nächsten Abend",
+  retryTouch: "Tippen zum Weiterspielen",
+  retryKeys: "Leertaste zum Weiterspielen",
 };
 
 /** Einblendungen am unteren Bildrand, ausgeloest bei einer Welt-X-Position. */

@@ -1,6 +1,6 @@
 # Becoming Ferdi
 
-Ein kleines Browserspiel in drei Akten, das Stationen aus Ferdis Leben
+Ein kleines Browserspiel in zwei Akten, das Stationen aus Ferdis Leben
 nacherzählt. Läuft im Browser, ist mit dem Handy im Querformat spielbar.
 
 Optik: nächtlich und atmosphärisch, in Richtung *Limbo* / *Inside* — aber
@@ -18,7 +18,7 @@ Technische Details, Balancing-Zahlen und der Arbeitsstand stehen im
 
 ---
 
-## Die drei Akte
+## Die Akte
 
 Ein Tag im Zeitraffer, und gleichzeitig ein Reifebogen: vom Jungen, der nachts
 heimkommt, zum Mann, der für die Familie kocht.
@@ -62,7 +62,17 @@ Assets:
 - Bäume und Kühe durch 3D Assets austauschen
 - Das Haus durch das wirklich Haus austauschen
 - REihenfolge sollte sein: Zeltdisco -> Diyaro -> Feld -> Baggersee -> Kuhwiese -> Pattensen
-### Akt 2 — Der Garten 🔲 *geplant*
+### Akt 2 — Drei Gänge ✅ *fertig*
+
+Ferdi kocht für die Familie: drei vegane Gänge, als Tipp-Spiel in Pixel-Art.
+Topf, Ofen und Pfanne wollen im richtigen Moment angetippt werden. Dabei stören
+alle: Claudi will Ordnung, Kira und Nina drehen an der Hitze, und Claus braucht
+Hilfe in der Garage.
+
+Auch hier kein Game Over. Am Ende sitzen alle glücklich am Tisch.
+Texte, Menü und Aussehen der Familie stehen in `src/game/storyKitchen.ts`.
+
+### Zurückgestellt — Der Garten
 
 Referenziert die Familienlegende, dass Ferdi als Kind einmal vom Balkon
 gepinkelt hat.
@@ -77,24 +87,7 @@ sie. Alle Blumentöpfe zu treffen lässt eine Bohnenranke wachsen, an der er
 später hinunterklettern kann. Omas Wäscheleine, die Katze und der Nachbar
 sollten dabei besser trocken bleiben.
 
-Akt 2 teilt sich den Physikkern mit Akt 1 — Seitenansicht, Schwerkraft,
+Dieser Akt würde sich den Physikkern mit Akt 1 teilen — Seitenansicht, Schwerkraft,
 Laufen und Springen.
 
-### Akt 3 — Das Familienessen 🔲 *geplant*
-
-Die finale Mission: Ferdi soll das Familienessen kochen. Sehr stressig.
-
-Bewusst **kein** Bewegungsspiel, sondern ein reines Tipp-Spiel auf einem
-Standbild: drei bis vier Kochstationen, jede mit einer Leiste von roh über
-fertig bis verbrannt, dazu Störungen aus dem Nebenzimmer. Damit bleiben es im
-ganzen Projekt zwei Systeme statt drei — das ist die zentrale Entscheidung,
-damit das Spiel auch fertig wird.
-
-Auch hier kein Game Over: Was anbrennt, kommt trotzdem auf den Tisch. Am Ende
-sitzen alle glücklich da und essen — wie viel Verkohltes daneben steht, ist die
-Note.
-
----
-
-Die Mechaniken für Akt 2 und 3 sind Vorschläge und noch nicht final
-entschieden.
+Die Mechanik für den Garten ist ein Vorschlag und nicht entschieden.

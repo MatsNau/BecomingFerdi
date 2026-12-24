@@ -4,8 +4,8 @@ Arbeitsprotokoll für die Weiterarbeit. Geschrieben als Kontextdokument für ein
 KI-Sitzung, die dieses Repo ohne Vorwissen aufmacht: dichte Fakten, konkrete
 Zahlen, Begründungen für Design-Entscheidungen, offene Punkte.
 
-**Stand:** 2026-07-29 · Akt 1 implementiert und gebaut, **noch nie im Browser
-gesehen** (siehe [Nicht verifiziert](#nicht-verifiziert)).
+**Stand:** 2026-12-24 · Akt 1 und Akt 2 fertig. Aktuell sind Abschnitt 9 bis 12; die
+Abschnitte 2, 5.1, 6 und 8 stammen vom Juli und sind teilweise überholt.
 
 ---
 
@@ -22,7 +22,7 @@ Person erkennbar sein. Das war eine explizite Korrektur des Nutzers.
 | Akt | Inhalt | Status |
 |-----|--------|--------|
 | 1 | Nachts von der Zeltdisco durchs Dorf, über die Felder und den Baggersee nach Hause | **fertig** (Texte werden noch überarbeitet) |
-| 2 | **Das Küchenspiel**: Familienessen kochen, Stress-Minispiel, am Ende sitzen alle glücklich am Tisch | **nächster Schritt** (Start 2026-12-25) |
+| 2 | **Das Küchenspiel**: Familienessen kochen, Stress-Minispiel, am Ende sitzen alle glücklich am Tisch | **fertig**, siehe Abschnitt 12 |
 | – | Balkon-Akt: Bad besetzt → vom Balkon die Blumen gießen, Bohnenranke wächst, daran runterklettern | zurückgestellt, offen ob er noch kommt |
 
 **Entscheidung 2026-12-24:** Akt 2 wird direkt das Küchenspiel (früher als Akt 3
@@ -459,3 +459,32 @@ Technisch anzupassen, sobald Akt 2 steht:
 - Akt-Übergang und Szenenwechsel gibt es noch nicht. Gebraucht werden ein Szenen-/Akt-Umschalter
   in `main.ts` und eventuell ein Speicherstand über `localStorage` (siehe Abschnitt 7).
 - Deadline: Geschenk zu Weihnachten, also knapp. Lieber klein und rund als groß und halb.
+
+---
+
+## 12. Stand 2026-12-24: Akt 2 "Drei Gänge" ist spielbar
+
+Entscheidungen des Nutzers: Pixel-Art, drei schicke vegane Gänge, alle stören. Ferdi bekommt
+das Spiel erst mit fertigem Akt 2.
+
+**Dateien**
+- `game/storyKitchen.ts`: alle Texte, Menü und Aussehen der Figuren (`LOOKS`). Hier personalisieren.
+- `game/kitchen.ts`: reine Spiellogik ohne Browser, Balance in `LEVELS`.
+- `game/act2.ts`: Ablauf (title → card → cook → served → table → end), Eingaben, Anzeigen, Musik.
+- `render/kitchen.ts`: Pixel-Art aus Rechtecken. `core/pixel.ts`: Pixel-Leinwand und eigene Schrift
+  (nur Zeichen aus `FONT_BLOCKS`, neue Sonderzeichen dort ergänzen).
+
+**Regeln**
+- Drei Stationen, Balken roh → grün → verbrannt, im grünen Bereich antippen. Verbrannt = Schritt neu.
+- Claudi: Flecken wegtippen. Kira heizt hoch (1,8-fach), Nina dreht zurück (-0,5-fach): antippen.
+  Claus: 1,3 s gedrückt halten, solange geht nichts anderes; ignoriert = 4 s Stromausfall.
+- Stress 100 = 3 s Durchatmen, die Familie geht. Kein Game Over, 1 bis 3 Sterne je Gang.
+
+**Technik**
+- `main.ts` schaltet die Akte um und merkt sich den Akt in `localStorage` (`becoming-ferdi-akt`).
+- Mindestens 284 × 160 Spielpixel, ganzzahlig skaliert. x-Positionen immer relativ zur Bildmitte.
+- Testhilfen: `?akt=2`, `?akt=2&gang=1..3`, `gang=4` = Tisch. Balance-Bot:
+  `node art/tools/kueche_test.ts`.
+
+**Geprüft** per Edge mit Handy-Emulation (844×390, 667×320, 932×380, 1024×768), inklusive Übergang
+aus Akt 1. **Nicht geprüft:** echtes Handy, Ton auf iPhone. Das Aussehen der Familie (`LOOKS`) stammt vom Nutzer, die Sprüche sind erfunden.

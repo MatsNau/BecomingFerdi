@@ -73,6 +73,13 @@ export class GameAudio {
     this.scheduledBeat = Math.ceil(gameTime / BEAT);
     this.visualBeat = this.scheduledBeat;
     void ctx.resume();
+
+    // Safari erlaubt den Ton erst beim Loslassen und haelt ihn nach Anrufen oder App-Wechsel an.
+    const wake = (): void => {
+      if (ctx.state !== "running") void ctx.resume();
+    };
+    window.addEventListener("touchend", wake, { passive: true });
+    window.addEventListener("click", wake);
   }
 
   setEnabled(on: boolean): void {
@@ -280,6 +287,41 @@ export class GameAudio {
   door(): void {
     this.noise(0.5, 240, 0.09, "lowpass");
     this.blip(90, 60, 0.4, 0.07, "sine");
+  }
+
+  /** Einzelner Ton fuer die Melodien in Akt 2. */
+  note(freq: number, dur: number, gain = 0.035): void {
+    this.blip(freq, freq, dur, gain, "square");
+  }
+
+  sizzle(): void {
+    this.noise(0.4, 4200, 0.07, "highpass");
+  }
+
+  burn(): void {
+    this.noise(0.9, 1200, 0.16);
+    this.blip(220, 90, 0.5, 0.09, "sawtooth");
+  }
+
+  wipe(): void {
+    this.noise(0.14, 2600, 0.12);
+  }
+
+  /** Jemand steht in der Kueche und hat etwas zu sagen. */
+  knock(pitch: number): void {
+    this.blip(pitch, pitch * 1.25, 0.09, 0.08, "square");
+    window.setTimeout(() => this.blip(pitch * 1.1, pitch * 0.9, 0.12, 0.07, "square"), 100);
+  }
+
+  powerDown(): void {
+    this.blip(300, 40, 0.8, 0.12, "sawtooth");
+  }
+
+  /** Zeltbass und Wind aus - in der Kueche laeuft eigene Musik. */
+  quiet(): void {
+    if (!this.ctx) return;
+    this.musicBus?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+    this.windGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
   }
 
   chime(): void {

@@ -47,6 +47,7 @@ const ORDER_SECONDS = 1.4;
 const camNoise = makeNoise1D(1234);
 
 export class Act1 {
+  readonly usesPad = true;
   private readonly player = new Player();
   private readonly herd = new Herd();
 
@@ -79,7 +80,11 @@ export class Act1 {
   private boatV = 0;
   private lakeFails = 0;
 
-  constructor(private readonly audio: GameAudio) {
+  constructor(
+    private readonly audio: GameAudio,
+    /** Heimweg geschafft - weiter mit Akt 2. */
+    private readonly onDone: () => void,
+  ) {
     this.reset();
   }
 
@@ -170,7 +175,8 @@ export class Act1 {
 
       case "done":
         this.fade = damp(this.fade, 0.82, 1.6, dt);
-        if (this.modeT > 3.2 && input.consumeAnyPress()) this.reset();
+        if (this.modeT < 2.4) input.consumeAnyPress();
+        else if (input.consumeAnyPress()) this.onDone();
         break;
     }
 
