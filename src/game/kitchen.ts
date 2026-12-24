@@ -54,7 +54,7 @@ const HELP_SECONDS = 1.3;
 const LEAVE_SECONDS = 1.3;
 const PATIENCE: Record<GuestKind, number> = { claudi: 12, kira: 10, nina: 10, claus: 9 };
 const BREATHER_SECONDS = 3;
-const DARK_SECONDS = 4;
+const DARK_SECONDS = 2;
 
 export class Kitchen {
   course = 0;

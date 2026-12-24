@@ -477,7 +477,7 @@ das Spiel erst mit fertigem Akt 2.
 **Regeln**
 - Drei Stationen, Balken roh → grün → verbrannt, im grünen Bereich antippen. Verbrannt = Schritt neu.
 - Claudi: Flecken wegtippen. Kira heizt hoch (1,8-fach), Nina dreht zurück (-0,5-fach): antippen.
-  Claus: 1,3 s gedrückt halten, solange geht nichts anderes; ignoriert = 4 s Stromausfall.
+  Claus: 1,3 s gedrückt halten, solange geht nichts anderes; ignoriert = 2 s Stromausfall.
 - Stress 100 = 3 s Durchatmen, die Familie geht. Kein Game Over, 1 bis 3 Sterne je Gang.
 
 **Technik**

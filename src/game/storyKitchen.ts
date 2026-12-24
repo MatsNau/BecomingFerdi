@@ -137,7 +137,7 @@ export interface Look {
 }
 
 export const LOOKS: Record<"ferdi" | "claudi" | "kira" | "nina" | "claus", Look> = {
-  ferdi: { hair: "#3a2a26", style: "spiky", skin: "#e0b090", top: "#7d5630", apron: "#e8dcc0" },
+  ferdi: { hair: "#3a2a26", style: "spiky", skin: "#e0b090", top: "#7d5630", apron: "#e8dcc0", wide: 3, tall: 4 },
   claudi: { hair: "#d9b45c", style: "bob", skin: "#e8bc9c", top: "#a83848", wide: 3, glasses: "#7a2438", grey: "#e6e0d2" },
   kira: { hair: "#ecd07c", style: "bob", skin: "#e4b494", top: "#3f7f6a", wide: -2, tall: 5 },
   nina: { hair: "#6e4428", style: "mid", skin: "#e8bc9c", top: "#c98a2c", glasses: "#1a1220" },

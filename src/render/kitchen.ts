@@ -192,7 +192,7 @@ export function drawBust(p: PixelCanvas, x: number, base: number, look: Look, po
   d(8 + wide, -32, 1, 35 + tall, topDark);
   d(-2, -42, 4, 2, skinDark);
   if (look.apron) {
-    d(-6, -34, 12, 37, look.apron);
+    d(-6 - wide, -34, 12 + wide * 2, 37 + tall, look.apron);
     d(-6, -41, 2, 7, look.apron);
     d(4, -41, 2, 7, look.apron);
     d(-4, -20, 8, 1, shade(look.apron, 0.75));
@@ -292,10 +292,10 @@ export function drawBust(p: PixelCanvas, x: number, base: number, look: Look, po
 
   if (pose.stir !== undefined) {
     const hy = -24 - Math.round(pose.stir * 12);
-    d(9, hy - 1, 8, 8, INK);
-    d(10, hy, 6, 6, look.skin);
-    d(12, hy - 14, 2, 15, "#a87848");
-    d(11, hy - 18, 4, 5, "#c89868");
+    d(9 + wide, hy - 1, 8, 8, INK);
+    d(10 + wide, hy, 6, 6, look.skin);
+    d(12 + wide, hy - 14, 2, 15, "#a87848");
+    d(11 + wide, hy - 18, 4, 5, "#c89868");
   }
 }
 

@@ -292,7 +292,7 @@ export class Act2 {
         break;
       case "dark":
         a.powerDown();
-        this.say(KITCHEN_HINTS.dark, 3);
+        this.say(KITCHEN_HINTS.dark, 2.5);
         break;
       case "breakdown":
         this.helpPointer = null;
@@ -525,7 +525,7 @@ export class Act2 {
     }
     drawDiningTable(p, this.time, total <= 5);
 
-    if (line && this.modeT > 0.2) drawBubble(p, cx + TABLE_X[line.who], c - 68, line.text, 104);
+    if (line && this.modeT > 0.2) drawBubble(p, cx + TABLE_X[line.who], c - 68 - (LOOKS[line.who].tall ?? 0), line.text, 104);
     if (this.mode !== "end") return;
 
     const show = clamp(this.modeT / 0.8, 0, 1);
