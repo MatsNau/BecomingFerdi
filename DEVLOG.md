@@ -21,13 +21,13 @@ Person erkennbar sein. Das war eine explizite Korrektur des Nutzers.
 
 | Akt | Inhalt | Status |
 |-----|--------|--------|
-| 1 | Nachts von der Zeltdisco durchs Dorf und über die Felder nach Hause | **implementiert** |
-| 2 | Nach der Party: dringend aufs Klo, Bad besetzt → vom Balkon aus die Blumen gießen, Bohnenranke wächst, daran runterklettern | nur Konzept |
-| 3 | Familienessen kochen, Stress-Minispiel, am Ende sitzen alle glücklich am Tisch | nur Konzept |
+| 1 | Nachts von der Zeltdisco durchs Dorf, über die Felder und den Baggersee nach Hause | **fertig** (Texte werden noch überarbeitet) |
+| 2 | **Das Küchenspiel**: Familienessen kochen, Stress-Minispiel, am Ende sitzen alle glücklich am Tisch | **nächster Schritt** (Start 2026-12-25) |
+| – | Balkon-Akt: Bad besetzt → vom Balkon die Blumen gießen, Bohnenranke wächst, daran runterklettern | zurückgestellt, offen ob er noch kommt |
 
-Akt 2 referenziert eine echte Familien-Legende (Ferdi hat als Kind vom Balkon
-gepinkelt). Der Nutzer hat für Akt 2 und 3 noch keine finalen Entscheidungen
-getroffen — die Vorschläge in Abschnitt 8 sind bislang unbestätigt.
+**Entscheidung 2026-12-24:** Akt 2 wird direkt das Küchenspiel (früher als Akt 3
+geplant). Der Balkon-Akt (echte Familien-Legende: Ferdi hat als Kind vom Balkon
+gepinkelt) ist damit nicht mehr Akt 2; ob er später noch dazukommt, ist offen.
 
 ---
 
@@ -348,6 +348,11 @@ noch aus.** Sobald sie da sind, gehören sie in `story.ts` und in einzelne Props
 **Danach Deployment**, damit der Nutzer den Link verschicken kann: statisch auf
 GitHub Pages oder Netlify, `base: "./"` ist schon passend gesetzt.
 
+> **Überholt (Stand 2026-12-24):** Akt 1 ist fertig und online, Personalisierung
+> und Deployment sind erledigt. Akt 2 ist jetzt das **Küchenspiel**, siehe
+> Abschnitt 11. Der folgende Balkon-Vorschlag gilt nur noch, falls der Balkon-Akt
+> später doch kommt.
+
 **Erst dann Akt 2.** Empfehlung aus der Konzeptphase: Akt 2 sollte sich den
 Physikkern mit Akt 1 teilen (Seitenansicht, Schwerkraft, Laufen/Springen) — der
 Balkon ist dann ein Level, in dem eine wachsende Bohnenranke zur Leiter wird.
@@ -427,3 +432,30 @@ Neu rendern: `blender -b --factory-startup -P art/tools/kulissen.py -- bagger`.
 wieder komplett entfernt. Es bleiben die einfachen prozeduralen Silhouetten (`props.ts`).
 Das Schloss auf dem Berg ist ebenfalls entfernt. Ortsschild = Ortsausgangstafel
 (oben Pattensen 3 km, unten Scharmbeck durchgestrichen), Texte in `story.ts` → `SIGN`.
+
+Das Ortsschild steht jetzt hinter Diyaro (x 2110), der Strommast ist auf 2195 gerückt.
+
+---
+
+## 11. Stand 2026-12-24 und Plan für Akt 2: das Küchenspiel
+
+**Akt 1 ist fertig.** Der Nutzer überarbeitet die Texte noch selbst (`src/game/story.ts`:
+`BEATS`, `HINTS`, `SIGN`, Ende-Texte).
+
+**Morgen (2026-12-25): Akt 2 = das Küchenspiel.** Bisher steht nur das alte Konzept:
+Familienessen kochen, Stress-Minispiel, am Ende sitzen alle glücklich am Tisch.
+Akt 1 endet damit, dass Ferdi durch die Garage ins Haus geht (Küchenlicht brennt),
+und genau dort setzt die Küche an.
+
+Vor dem Implementieren mit dem Nutzer klären:
+- Ablauf: Was kocht Ferdi, wer ist in der Küche, wie sieht der Stress aus
+  (Bestellungen/Timer, Zutaten fangen, Töpfe jonglieren …), wie gewinnt/verliert man?
+- Stil: Pixel-Art (alte Festlegung für Akt 2/3) oder gemalt wie Akt 1?
+- Ansicht: Seitenansicht mit dem Physikkern von Akt 1 oder eine eigene feste Küchenszene?
+
+Technisch anzupassen, sobald Akt 2 steht:
+- Die Überleitung am Ende von Akt 1 heißt noch `next: "Akt 2 — Der Garten"` (`story.ts`).
+- In `README.md` ist Akt 2 noch als "Der Garten" beschrieben.
+- Akt-Übergang und Szenenwechsel gibt es noch nicht. Gebraucht werden ein Szenen-/Akt-Umschalter
+  in `main.ts` und eventuell ein Speicherstand über `localStorage` (siehe Abschnitt 7).
+- Deadline: Geschenk zu Weihnachten, also knapp. Lieber klein und rund als groß und halb.
