@@ -1,3 +1,8 @@
+@font-face {
+  font-family: "Ferdi Block";
+  src: url("/schrift/ferdiblock.woff2") format("woff2");
+}
+
 *,
 *::before,
 *::after {
@@ -13,7 +18,7 @@ body {
   overflow: hidden;
   background: #05070c;
   color: #e8edf5;
-  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-family: "Ferdi Block", "Arial Black", Impact, sans-serif;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -66,7 +71,7 @@ body {
   color: rgba(214, 228, 248, 0.82);
   display: grid;
   place-items: center;
-  font: 700 15px/1 "Trebuchet MS", system-ui, sans-serif;
+  font: 400 16px/1 "Ferdi Block", "Arial Black", Impact, sans-serif;
   letter-spacing: 0.06em;
   padding: 0;
   transition: background 90ms linear, transform 90ms ease-out, border-color 90ms linear;
@@ -136,7 +141,7 @@ body {
 
 #rotate p {
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
   letter-spacing: 0.04em;
   color: rgba(200, 216, 240, 0.72);
 }

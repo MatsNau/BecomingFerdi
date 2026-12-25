@@ -7,7 +7,6 @@
 export const SIGN = { to: "Pattensen", km: "3 km", from: "Scharmbeck" };
 
 export const TITLE = {
-  game: "BECOMING FERDI",
   act: "AKT 1",
   subtitle: "Der Heimweg",
   hintTouch: "Tippen zum Starten",
@@ -16,13 +15,11 @@ export const TITLE = {
   controlsKeys: "A / D laufen   ·   Leertaste springen   ·   Shift rennen",
 };
 
+/** Uebergang zu Akt 2: Ferdi geht in die Garage, dann geht die Sonne auf. */
 export const END = {
-  act: "AKT 1",
-  line: "Heimweg geschafft.",
-  next: "Akt 2 — Drei Gänge",
-  nextNote: "am nächsten Abend",
-  retryTouch: "Tippen zum Weiterspielen",
-  retryKeys: "Leertaste zum Weiterspielen",
+  home: "Heimweg geschafft.",
+  morning: "Weihnachtsmorgen.",
+  dinner: "Es ist Zeit, sich dem Weihnachtsessen zu widmen.",
 };
 
 /** Einblendungen am unteren Bildrand, ausgeloest bei einer Welt-X-Position. */

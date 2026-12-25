@@ -1,113 +1,32 @@
+import { GAME_FONT } from "./font.ts";
+
 /**
- * Pixel-Leinwand fuer Akt 2: klein gezeichnet, ganzzahlig hochskaliert, damit
- * jeder Pixel gleich gross ist. Mindestens 284 x 160 Pixel sind immer sichtbar,
+ * Pixel-Leinwand fuer Akt 2: Rechtecke liegen auf einem groben Raster aus
+ * ganzen Spielpixeln, Text wird in voller Geraeteaufloesung gezeichnet. Mindestens 284 x 160 Pixel sind immer sichtbar,
  * breite Handys sehen links und rechts einfach mehr Kueche.
  */
 export const MIN_PW = 284;
 export const MIN_PH = 160;
 
-/**
- * Pixelschrift. Jeder Block sind Zeilen, Zeichen durch Leerzeichen getrennt,
- * '#' = Pixel. Zeile 7 und 8 sind die Unterlaengen.
- */
-const FONT_BLOCKS: readonly [string, string][] = [
-  [
-    "ABCDEFGHIJKLM",
-    `.###. ####. .###. ####. ##### ##### .###. #...# ### ..### #...# #.... #...#
-#...# #...# #...# #...# #.... #.... #...# #...# .#. ...#. #..#. #.... ##.##
-#...# #...# #.... #...# #.... #.... #.... #...# .#. ...#. #.#.. #.... #.#.#
-##### ####. #.... #...# ####. ####. #.### ##### .#. ...#. ##... #.... #.#.#
-#...# #...# #.... #...# #.... #.... #...# #...# .#. ...#. #.#.. #.... #...#
-#...# #...# #...# #...# #.... #.... #...# #...# .#. #..#. #..#. #.... #...#
-#...# ####. .###. ####. ##### #.... .###. #...# ### .##.. #...# ##### #...#`,
-  ],
-  [
-    "NOPQRSTUVWXYZ",
-    `#...# .###. ####. .###. ####. .#### ##### #...# #...# #...# #...# #...# #####
-##..# #...# #...# #...# #...# #.... ..#.. #...# #...# #...# #...# #...# ....#
-##..# #...# #...# #...# #...# #.... ..#.. #...# #...# #...# .#.#. .#.#. ...#.
-#.#.# #...# ####. #...# ####. .###. ..#.. #...# #...# #.#.# ..#.. ..#.. ..#..
-#..## #...# #.... #.#.# #.#.. ....# ..#.. #...# #...# #.#.# .#.#. ..#.. .#...
-#..## #...# #.... #..#. #..#. ....# ..#.. #...# .#.#. ##.## #...# ..#.. #....
-#...# .###. #.... .##.# #...# ####. ..#.. .###. ..#.. #...# #...# ..#.. #####`,
-  ],
-  [
-    "abcdefghijklm",
-    `.... #... .... ...# .... .## .... #... # ..# #... # .....
-.... #... .... ...# .... #.. .... #... . ... #... # .....
-.##. ###. .### .### .##. ### .### ###. # ..# #..# # ####.
-...# #..# #... #..# #..# #.. #..# #..# # ..# #.#. # #.#.#
-.### #..# #... #..# #### #.. #..# #..# # ..# ##.. # #.#.#
-#..# #..# #... #..# #... #.. #..# #..# # ..# #.#. # #.#.#
-.### ###. .### .### .### #.. .### #..# # ..# #..# # #.#.#
-.... .... .... .... .... ... ...# .... . #.# .... . .....
-.... .... .... .... .... ... .##. .... . .#. .... . .....`,
-  ],
-  [
-    "nopqrstuvwxyz",
-    `.... .... .... .... ... .... .#. .... ..... ..... ..... .... ....
-.... .... .... .... ... .... .#. .... ..... ..... ..... .... ....
-###. .##. ###. .### #.# .### ### #..# #...# #...# #...# #..# ####
-#..# #..# #..# #..# ##. #... .#. #..# #...# #.#.# .#.#. #..# ...#
-#..# #..# #..# #..# #.. .##. .#. #..# #...# #.#.# ..#.. #..# .##.
-#..# #..# #..# #..# #.. ...# .#. #..# .#.#. #.#.# .#.#. #..# #...
-#..# .##. ###. .### #.. ###. .## .### ..#.. .#.#. #...# .### ####
-.... .... #... ...# ... .... ... .... ..... ..... ..... ...# ....
-.... .... #... ...# ... .... ... .... ..... ..... ..... .##. ....`,
-  ],
-  [
-    "0123456789",
-    `.##. .#. .##. ###. ..#. #### .##. #### .##. .##.
-#..# ##. #..# ...# .##. #... #... ...# #..# #..#
-#..# .#. ...# ...# #.#. ###. ###. ..#. #..# #..#
-#..# .#. ..#. .##. #### ...# #..# ..#. .##. .###
-#..# .#. .#.. ...# ..#. ...# #..# .#.. #..# ...#
-#..# .#. #... ...# ..#. ...# #..# .#.. #..# ...#
-.##. ### #### ###. ..#. ###. .##. .#.. .##. .##.`,
-  ],
-  [
-    "ÄÖÜäöüß",
-    `#...# #...# #...# #..# #..# #..# .##.
-..... ..... ..... .... .... .... #..#
-.###. .###. #...# .##. .##. #..# #..#
-#...# #...# #...# ...# #..# #..# #.#.
-##### #...# #...# .### #..# #..# #..#
-#...# #...# #...# #..# #..# #..# #..#
-#...# .###. .###. .### .##. .### #.#.`,
-  ],
-  [
-    ".,!?:-/'\"+*()%",
-    `. .. # .##. . ... ..# # #.# ... ... .# #. #..#
-. .. # #..# . ... ..# # #.# ... #.# #. .# ...#
-. .. # ...# # ... .#. . ... .#. .#. #. .# ..#.
-. .. # ..#. . ### .#. . ... ### #.# #. .# ..#.
-. .. # .#.. . ... .#. . ... .#. ... #. .# .#..
-. .# . .... # ... #.. . ... ... ... #. .# #...
-# .# # .#.. . ... #.. . ... ... ... .# #. #..#
-. #. . .... . ... ... . ... ... ... .. .. ....`,
-  ],
-];
+/** Schriftgrad in Spielpixeln: Grossbuchstaben sind damit 7 Pixel hoch. */
+const FONT_PX = 10;
+const CAP_PX = 7;
 
-interface Glyph {
-  w: number;
-  rows: string[];
-}
+const measureCtx = document.createElement("canvas").getContext("2d");
+const widths = new Map<string, number>();
 
-const GLYPHS = new Map<string, Glyph>();
-for (const [chars, art] of FONT_BLOCKS) {
-  const lines = art.split("\n").map((l) => l.trim().split(/\s+/));
-  Array.from(chars).forEach((ch, i) => {
-    const rows = lines.map((l) => l[i] ?? "");
-    GLYPHS.set(ch, { w: (rows[0] ?? "").length, rows });
-  });
-}
-
-const SPACE_W = 3;
-
+/** Breite in Spielpixeln, aufgerundet. */
 export function textWidth(text: string): number {
-  let w = 0;
-  for (const ch of text) w += (GLYPHS.get(ch)?.w ?? SPACE_W) + 1;
-  return Math.max(0, w - 1);
+  let w = widths.get(text);
+  if (w === undefined) {
+    if (!measureCtx) return text.length * 5;
+    // gross messen, damit nichts gerundet wird
+    measureCtx.font = `100px ${GAME_FONT}`;
+    w = Math.ceil((measureCtx.measureText(text).width * FONT_PX) / 100);
+    if (widths.size > 500) widths.clear();
+    widths.set(text, w);
+  }
+  return w;
 }
 
 /** Bricht an Leerzeichen um, sobald eine Zeile breiter als maxW wuerde. */
@@ -135,7 +54,6 @@ export class PixelCanvas {
   /** Geraetepixel je Spielpixel. */
   scale = 1;
   private dpr = 1;
-  private readonly cache = new Map<string, HTMLCanvasElement>();
 
   constructor() {
     this.canvas = document.createElement("canvas");
@@ -150,10 +68,13 @@ export class PixelCanvas {
     const s = Math.max(1, Math.floor(Math.min(target.width / MIN_PW, target.height / MIN_PH)));
     const w = Math.ceil(target.width / s);
     const h = Math.ceil(target.height / s);
-    if (s === this.scale && w === this.canvas.width && h === this.canvas.height) return false;
+    if (s === this.scale && w === this.w && h === this.h && this.canvas.width === w * s && this.canvas.height === h * s) return false;
     this.scale = s;
-    this.w = this.canvas.width = w;
-    this.h = this.canvas.height = h;
+    this.w = w;
+    this.h = h;
+    this.canvas.width = w * s;
+    this.canvas.height = h * s;
+    this.ctx.scale(s, s);
     return true;
   }
 
@@ -166,8 +87,7 @@ export class PixelCanvas {
   present(ctx: CanvasRenderingContext2D): void {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(this.canvas, 0, 0, this.w * this.scale, this.h * this.scale);
+    ctx.drawImage(this.canvas, 0, 0);
     ctx.restore();
   }
 
@@ -176,41 +96,50 @@ export class PixelCanvas {
     this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
+  /** y = Oberkante der Grossbuchstaben. */
   text(text: string, x: number, y: number, color: string, align: Align = "left", scale = 1): void {
-    const w = textWidth(text);
-    if (w <= 0) return;
-    const key = `${color}|${text}`;
-    let img = this.cache.get(key);
-    if (!img) {
-      if (this.cache.size > 300) this.cache.clear();
-      img = document.createElement("canvas");
-      img.width = w;
-      img.height = 9;
-      const c = img.getContext("2d");
-      if (!c) return;
-      c.fillStyle = color;
-      let cx = 0;
-      for (const ch of text) {
-        const g = GLYPHS.get(ch);
-        if (g) {
-          g.rows.forEach((row, ry) => {
-            for (let i = 0; i < row.length; i++) if (row[i] === "#") c.fillRect(cx + i, ry, 1, 1);
-          });
-        }
-        cx += (g?.w ?? SPACE_W) + 1;
-      }
-      this.cache.set(key, img);
-    }
-    const off = align === "center" ? (w * scale) / 2 : align === "right" ? w * scale : 0;
-    this.ctx.imageSmoothingEnabled = false;
-    this.ctx.drawImage(img, Math.round(x - off), Math.round(y), w * scale, 9 * scale);
+    this.setFont(align, scale);
+    this.ctx.fillStyle = color;
+    this.ctx.fillText(text, x, y + CAP_PX * scale);
+  }
+
+  private setFont(align: Align, scale: number): void {
+    this.ctx.font = `${FONT_PX * scale}px ${GAME_FONT}`;
+    this.ctx.textAlign = align;
+    this.ctx.textBaseline = "alphabetic";
   }
 
   /** Text mit dunklem Rand, lesbar auf jedem Hintergrund. */
   textOutlined(text: string, x: number, y: number, color: string, align: Align = "left", scale = 1): void {
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-      this.text(text, x + dx * scale, y + dy * scale, "#1a1220", align, scale);
-    }
+    this.setFont(align, scale);
+    this.ctx.strokeStyle = "#100a16";
+    this.ctx.lineWidth = 2 + scale;
+    this.ctx.lineJoin = "round";
+    this.ctx.strokeText(text, x, y + CAP_PX * scale);
     this.text(text, x, y, color, align, scale);
   }
+}
+
+/** Groesste Blockkante beim Aktwechsel, in Einheiten von Akt 1. */
+export const MOSAIC_MAX = 26;
+
+let small: HTMLCanvasElement | undefined;
+
+/** Verpixelt das fertige Bild. block = Kantenlaenge in Geraetepixeln. */
+export function mosaic(ctx: CanvasRenderingContext2D, block: number): void {
+  if (block < 2) return;
+  const { width, height } = ctx.canvas;
+  small ??= document.createElement("canvas");
+  const w = (small.width = Math.max(1, Math.ceil(width / block)));
+  const h = (small.height = Math.max(1, Math.ceil(height / block)));
+  const c = small.getContext("2d");
+  if (!c) return;
+  c.imageSmoothingEnabled = true;
+  c.drawImage(ctx.canvas, 0, 0, width / block, height / block);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, w * block, h * block);
+  ctx.restore();
 }

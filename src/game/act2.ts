@@ -1,7 +1,7 @@
 import type { GameAudio } from "../core/audio.ts";
 import type { Input } from "../core/input.ts";
-import { clamp, damp } from "../core/math.ts";
-import { PixelCanvas, wrapText } from "../core/pixel.ts";
+import { clamp, damp, lerp, smoothstep } from "../core/math.ts";
+import { mosaic, MOSAIC_MAX, PixelCanvas, wrapText } from "../core/pixel.ts";
 import type { Screen } from "../core/screen.ts";
 import type { View } from "../render/backdrop.ts";
 import {
@@ -21,13 +21,15 @@ import {
   drawWindowLife,
   GUEST_X,
   STATION_X,
-  windowRect,
 } from "../render/kitchen.ts";
+import { drawSunrise, kitchenWindow, type HouseView } from "../render/pixelHouse.ts";
 import type { PostFX } from "../render/postfx.ts";
+import { LEVEL } from "./level.ts";
 import { Kitchen, type Guest, type GuestKind, type KitchenEvent } from "./kitchen.ts";
+import { END } from "./story.ts";
 import { COURSES, FINALE, KITCHEN_HINTS, KITCHEN_TITLE, LOOKS, TABLE_LINES } from "./storyKitchen.ts";
 
-type Mode = "title" | "card" | "cook" | "served" | "table" | "end";
+type Mode = "intro" | "title" | "card" | "cook" | "served" | "table" | "end";
 
 interface Floater {
   x: number;
@@ -38,6 +40,11 @@ interface Floater {
 }
 
 const LINE_SECONDS = 3;
+
+/** Der Weihnachtsmorgen, in Sekunden ab Aktbeginn. */
+const INTRO = { sharp: 1.1, pan0: 0.6, pan1: 4, sun0: 1.6, sun1: 7.6, morning: 5.2, dinner: 7, zoom: 11, end: 12.6 };
+const NIGHT = "#05070c";
+const MORNING_LIGHT = "#ffeec4";
 const TABLE_X = { claudi: -104, kira: -52, ferdi: 0, nina: 52, claus: 104 } as const;
 const VOICE: Record<GuestKind, number> = { claudi: 520, kira: 620, nina: 700, claus: 180 };
 
@@ -53,6 +60,11 @@ const SILENT_NIGHT: Tune = [
   [7, 3], [9, 1], [7, 2], [4, 6], [7, 3], [9, 1], [7, 2], [4, 6], [14, 4], [14, 2], [11, 6], [12, 4], [12, 2], [7, 6],
   [9, 4], [9, 2], [12, 3], [11, 1], [9, 2], [7, 3], [9, 1], [7, 2], [4, 6], [9, 4], [9, 2], [12, 3], [11, 1], [9, 2], [7, 3], [9, 1], [7, 2], [4, 6],
   [14, 4], [14, 2], [17, 3], [14, 1], [11, 2], [12, 6], [16, 6], [12, 2], [7, 2], [4, 2], [7, 3], [5, 1], [2, 2], [0, 10], [-99, 6],
+];
+// Grieg, "Morgenstimmung"
+const MORNING: Tune = [
+  [7, 2], [4, 2], [2, 2], [0, 2], [2, 2], [4, 2], [7, 2], [4, 2], [2, 2], [0, 2], [2, 1], [4, 1], [2, 1], [4, 1],
+  [7, 2], [4, 2], [7, 2], [9, 2], [4, 2], [9, 2], [7, 2], [4, 2], [2, 2], [0, 6], [-99, 60],
 ];
 
 export class Act2 {
@@ -73,6 +85,7 @@ export class Act2 {
   private caption = "";
   private captionT = 0;
   private fade = 1;
+  private fadeColor = NIGHT;
   private shake = 0;
 
   private ferdiX = 0;
@@ -87,13 +100,21 @@ export class Act2 {
   private tuneAt = 0;
   private tuneWait = 0;
 
-  constructor(audio: GameAudio, onBack: () => void) {
+  /** @param lastFrame letztes Bild von Akt 1: dann beginnt der Akt mit dem Sonnenaufgang. */
+  constructor(audio: GameAudio, onBack: () => void, private readonly lastFrame?: HTMLCanvasElement) {
     this.audio = audio;
     this.onBack = onBack;
     audio.quiet();
 
-    // Testhilfe: ?akt=2&gang=3 springt direkt in einen Gang, gang=4 an den Tisch
-    const g = Number(new URLSearchParams(location.search).get("gang"));
+    // Testhilfe: ?akt=2&gang=3 springt direkt in einen Gang, gang=4 an den Tisch,
+    // gang=0 zum Sonnenaufgang
+    const param = new URLSearchParams(location.search).get("gang");
+    const g = Number(param);
+    if (lastFrame || param === "0") {
+      this.fade = 0;
+      this.playTune(MORNING);
+      this.setMode("intro");
+    }
     if (g >= 1 && g <= 3) this.beginCourse(g - 1);
     else if (g === 4) {
       this.stars = [3, 2, 3];
@@ -102,6 +123,7 @@ export class Act2 {
   }
 
   private setMode(m: Mode): void {
+    this.fadeColor = NIGHT;
     this.mode = m;
     this.modeT = 0;
     if (m === "table") {
@@ -144,6 +166,15 @@ export class Act2 {
     if (pressed) this.audio.unlock(this.time);
 
     switch (this.mode) {
+      case "intro":
+        // Tippen spult vor zum Heranzoomen
+        if (pressed && this.modeT > INTRO.sharp && this.modeT < INTRO.zoom) this.modeT = INTRO.zoom;
+        if (this.modeT > INTRO.end) {
+          this.setMode("title");
+          this.fade = 1;
+          this.fadeColor = MORNING_LIGHT;
+        }
+        break;
       case "title":
         if (this.modeT < 0.5 || !pressed) break;
         if (taps.some((t) => t.y > this.px.h - 26)) {
@@ -184,7 +215,7 @@ export class Act2 {
   }
 
   private updateMusic(dt: number): void {
-    if (this.mode !== "cook" && this.mode !== "table" && this.mode !== "end") return;
+    if (this.mode !== "intro" && this.mode !== "cook" && this.mode !== "table" && this.mode !== "end") return;
     if (this.mode === "cook" && (this.kitchen.breather > 0 || this.kitchen.dark > 0)) return;
     this.tuneWait -= dt;
     if (this.tuneWait > 0) return;
@@ -192,7 +223,7 @@ export class Act2 {
     this.tuneAt = (this.tuneAt + 1) % this.tune.length;
     const quick = this.tune === JINGLE;
     // Je mehr Stress, desto hektischer das Glockengeklimper.
-    const eighth = quick ? 0.15 - this.kitchen.stress * 0.0006 : 0.3;
+    const eighth = quick ? 0.15 - this.kitchen.stress * 0.0006 : this.tune === MORNING ? 0.17 : 0.3;
     const dur = len * eighth;
     if (semi > -50) this.audio.note(523.25 * 2 ** (semi / 12), Math.min(dur * 0.9, quick ? 0.22 : 1.2), quick ? 0.022 : 0.03);
     this.tuneWait += dur;
@@ -315,15 +346,67 @@ export class Act2 {
     p.fit(screen.canvas, screen.dpr);
     if (this.back.fit(screen.canvas, screen.dpr)) drawKitchenBack(this.back);
 
-    if (this.mode === "table" || this.mode === "end") this.renderTable();
+    if (this.mode === "intro") this.renderIntro(screen);
+    else if (this.mode === "table" || this.mode === "end") this.renderTable();
     else this.renderKitchen();
 
     if (this.fade > 0.02) {
       p.ctx.globalAlpha = this.fade;
-      p.rect(0, 0, p.w, p.h, "#05070c");
+      p.rect(0, 0, p.w, p.h, this.fadeColor);
       p.ctx.globalAlpha = 1;
     }
     p.present(screen.ctx);
+    if (this.mode === "intro") this.renderHandover(screen);
+  }
+
+  /** Pixelhaus, Sonnenaufgang, dann durchs Kuechenfenster hinein. */
+  private renderIntro(screen: Screen): void {
+    const p = this.px;
+    const t = this.modeT;
+    // Gleicher Ausschnitt wie am Ende von Akt 1 (rechter Rand, Bodenhoehe), dann zum ganzen Haus schwenken
+    const f = p.w / screen.viewW;
+    const from = p.w - (LEVEL.endX + 260 - LEVEL.homeX) * f;
+    const view: HouseView = {
+      x: lerp(from, p.w / 2 + 28 * f, smoothstep(INTRO.pan0, INTRO.pan1, t)),
+      y: Math.round(p.h * 0.81),
+      k: f / 2,
+    };
+    const zoom = clamp((t - INTRO.zoom) / (INTRO.end - INTRO.zoom), 0, 1) ** 2;
+    const win = kitchenWindow(view);
+    const s = 1 + zoom * 13;
+    p.ctx.save();
+    p.ctx.translate(lerp(win.x, p.w / 2, zoom), lerp(win.y, p.h / 2, zoom));
+    p.ctx.scale(s, s);
+    p.ctx.translate(-win.x, -win.y);
+    drawSunrise(p, view, clamp((t - INTRO.sun0) / (INTRO.sun1 - INTRO.sun0), 0, 1), this.time);
+    p.ctx.restore();
+
+    const cx = p.w / 2;
+    const out = 1 - clamp((t - INTRO.zoom) / 0.4, 0, 1);
+    const show = (at: number): number => clamp((t - at) / 0.7, 0, 1) * out;
+    const y = p.h - 27;
+    p.ctx.globalAlpha = show(INTRO.morning);
+    p.textOutlined(END.morning, cx, y, "#ffd25a", "center", 1.3);
+    p.ctx.globalAlpha = show(INTRO.dinner);
+    p.textOutlined(END.dinner, cx, y + 14, "#ffffff", "center");
+    p.ctx.globalAlpha = smoothstep(0.55, 1, zoom);
+    p.rect(0, 0, p.w, p.h, MORNING_LIGHT);
+    p.ctx.globalAlpha = 1;
+  }
+
+  /** Blendet das verpixelte Schlussbild von Akt 1 ins Pixelhaus ueber. */
+  private renderHandover(screen: Screen): void {
+    const t = this.modeT / INTRO.sharp;
+    if (t >= 1) return;
+    const ctx = screen.ctx;
+    if (this.lastFrame) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 - smoothstep(0, 0.5, t);
+      ctx.drawImage(this.lastFrame, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+    }
+    mosaic(ctx, (1 - smoothstep(0.35, 1, t)) * MOSAIC_MAX * screen.dpr * screen.scale);
   }
 
   private renderKitchen(): void {
@@ -335,8 +418,8 @@ export class Act2 {
 
     p.ctx.save();
     if (this.shake > 0.3) p.ctx.translate(Math.round((Math.random() - 0.5) * this.shake * 2), 0);
-    p.ctx.drawImage(this.back.canvas, 0, 0);
-    drawWindowLife(p, ...windowRect(cx, c - 108), this.time);
+    p.ctx.drawImage(this.back.canvas, 0, 0, p.w, p.h);
+    drawWindowLife(p, cx, c, this.time, 0.2 + this.course * 0.35); // mit jedem Gang wird es heller
 
     if (cooking) for (const g of k.guests) this.drawGuest(g, cx, c);
     // Auf dem Titel steht er neben dem Text

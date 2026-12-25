@@ -1,3 +1,4 @@
+import { GAME_FONT } from "../core/font.ts";
 import { clamp, lerp, mulberry32, rgba, TAU } from "../core/math.ts";
 import type { Cow } from "../game/cows.ts";
 import { BALE_H, BALE_W, GATE_H, groundY } from "../game/level.ts";
@@ -215,7 +216,7 @@ export function drawDoner(ctx: Ctx, x: number, t: number, active: boolean): void
 
   // Schild
   ctx.fillStyle = active ? PAL.accent : "#8a7a5c";
-  ctx.font = "700 19px 'Trebuchet MS', system-ui, sans-serif";
+  ctx.font = `21px ${GAME_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("DIYARO", x + 6, top - 14);
@@ -337,6 +338,54 @@ function drawHaus(ctx: Ctx, x: number, t: number): void {
       warmGlow(ctx, px, py, 9, 0.55 * tw, "#fff2c8");
     }
   }
+}
+
+/** Garagentor: Hoehe der Oeffnung in Spieleinheiten. */
+const GATE_OPEN_H = 87;
+/** Lichtspalt unter dem Tor, wie er in der Kulisse gemalt ist. */
+const GATE_GAP_H = 20;
+
+/** Das Innere der Garage, sichtbar sobald das Tor hochfaehrt. */
+export function drawGarageInside(ctx: Ctx, homeX: number): void {
+  const gy = groundY(homeX);
+  const m = markerAt("haus", "garage", homeX, gy);
+  if (!m || !m.w || !kulisseReady("haus")) return;
+  const l = m.x - m.w / 2;
+  const top = gy - GATE_OPEN_H;
+  const g = ctx.createLinearGradient(0, top, 0, gy);
+  g.addColorStop(0, "#a8713a");
+  g.addColorStop(1, "#ffce6e");
+  ctx.fillStyle = g;
+  ctx.fillRect(l, top, m.w, GATE_OPEN_H);
+  // Regal, Werkzeug und Kisten an der Rueckwand
+  ctx.fillStyle = "rgba(70,40,24,0.55)";
+  ctx.fillRect(l + 10, top + 34, 42, 3);
+  ctx.fillRect(l + 14, top + 20, 10, 14);
+  ctx.fillRect(l + 28, top + 24, 16, 10);
+  ctx.fillRect(l + m.w - 34, gy - 30, 26, 30);
+  ctx.fillRect(l + m.w - 30, gy - 46, 18, 16);
+  for (let i = 0; i < 4; i++) ctx.fillRect(l + 84 + i * 9, top + 16, 3, 14 + ((i * 7) % 11));
+}
+
+/** Das Tor selbst, vor Ferdi. open: 1 = ganz oben, 0 = zu. */
+export function drawGarageGate(ctx: Ctx, homeX: number, open: number): void {
+  const gy = groundY(homeX);
+  const m = markerAt("haus", "garage", homeX, gy);
+  if (!m || !m.w || !kulisseReady("haus")) return;
+  const l = m.x - m.w / 2;
+  const h = GATE_OPEN_H * (1 - open);
+  if (h < 1) return;
+  const panel = GATE_OPEN_H - GATE_GAP_H;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(l, gy - GATE_OPEN_H, m.w, h);
+  ctx.clip();
+  // Die gemalte Torflaeche faehrt als Ganzes hoch; ganz geschlossen wird sie leicht gestreckt.
+  const k = Math.max(1, h / panel);
+  ctx.translate(0, gy - GATE_OPEN_H + h);
+  ctx.scale(1, k);
+  drawKulisse(ctx, "haus", homeX, GATE_GAP_H);
+  ctx.restore();
 }
 
 // ------------------------------------------------------------------ Zuhause
@@ -468,9 +517,9 @@ export function drawSign(ctx: Ctx, x: number): void {
   ctx.fillStyle = ink;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.font = "700 13px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.font = `15px ${GAME_FONT}`;
   ctx.fillText(SIGN.to, l + 9, top + 12);
-  ctx.font = "700 10px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.font = `12px ${GAME_FONT}`;
   ctx.fillText(SIGN.km, l + 9, top + 26);
   // Pfeil nach oben (geradeaus)
   const ax = l + w - 17;
@@ -483,7 +532,7 @@ export function drawSign(ctx: Ctx, x: number): void {
   ctx.fill();
 
   ctx.textAlign = "center";
-  ctx.font = "700 14px 'DIN Alternate', 'Arial Narrow', Arial, sans-serif";
+  ctx.font = `16px ${GAME_FONT}`;
   ctx.fillText(SIGN.from, x, mid + h / 4 + 1);
   // roter Balken von links unten nach rechts oben ueber die untere Haelfte
   ctx.save();

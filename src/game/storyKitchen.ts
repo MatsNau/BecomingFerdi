@@ -111,7 +111,7 @@ export const TABLE_LINES: readonly { who: "ferdi" | "claudi" | "kira" | "nina" |
 ];
 
 export const FINALE = {
-  small: "BECOMING FERDI",
+  small: "LIFE OF FERDI",
   line: "Frohe Weihnachten, Ferdi!",
   /** Nach Gesamtsternen, von wenig nach viel. */
   verdicts: ["Etwas Rauch, volle Teller.", "Alle satt, alle glücklich.", "Besser kocht hier keiner."],
@@ -126,8 +126,8 @@ export interface Look {
   top: string;
   /** Farbe des Brillengestells. */
   glasses?: string;
-  /** Farbe der grauen Straehnen - macht die Figur aelter, samt Falten. */
-  grey?: string;
+  /** Elterngeneration: nur angedeutete Lachfaeltchen. */
+  mature?: boolean;
   beard?: string;
   apron?: string;
   /** Breiter (+) oder schmaler (-), Pixel je Seite. */
@@ -138,8 +138,8 @@ export interface Look {
 
 export const LOOKS: Record<"ferdi" | "claudi" | "kira" | "nina" | "claus", Look> = {
   ferdi: { hair: "#3a2a26", style: "spiky", skin: "#e0b090", top: "#7d5630", apron: "#e8dcc0", wide: 3, tall: 4 },
-  claudi: { hair: "#d9b45c", style: "bob", skin: "#e8bc9c", top: "#a83848", wide: 3, glasses: "#7a2438", grey: "#e6e0d2" },
+  claudi: { hair: "#d9b45c", style: "bob", skin: "#e8bc9c", top: "#a83848", wide: 3, glasses: "#7a2438", mature: true },
   kira: { hair: "#ecd07c", style: "bob", skin: "#e4b494", top: "#3f7f6a", wide: -2, tall: 5 },
   nina: { hair: "#6e4428", style: "mid", skin: "#e8bc9c", top: "#c98a2c", glasses: "#1a1220" },
-  claus: { hair: "#5c3d28", style: "spiky", skin: "#dca888", top: "#35558a", grey: "#a39a92" },
+  claus: { hair: "#5c3d28", style: "spiky", skin: "#dca888", top: "#35558a", mature: true },
 };

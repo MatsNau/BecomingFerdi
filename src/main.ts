@@ -1,5 +1,6 @@
 import "./style.css";
 import { GameAudio } from "./core/audio.ts";
+import { loadGameFont } from "./core/font.ts";
 import { Input } from "./core/input.ts";
 import { Screen } from "./core/screen.ts";
 import { Act1 } from "./game/act1.ts";
@@ -44,17 +45,22 @@ function loadAct(): number {
 
 let act: Act1 | Act2 = loadAct() === 2 ? makeAct2() : new Act1(audio, startAct2);
 
-function makeAct2(): Act2 {
+function makeAct2(lastFrame?: HTMLCanvasElement): Act2 {
   return new Act2(audio, () => {
     saveAct(1);
     location.href = location.pathname; // sauberer Neustart, auch fuer den Ton
-  });
+  }, lastFrame);
 }
 
 function startAct2(): void {
   saveAct(2);
   input.takeTaps();
-  act = makeAct2();
+  // Das letzte Bild von Akt 1 mitgeben, damit der Uebergang ohne Schnitt laeuft
+  const frame = document.createElement("canvas");
+  frame.width = canvas.width;
+  frame.height = canvas.height;
+  frame.getContext("2d")?.drawImage(canvas, 0, 0);
+  act = makeAct2(frame);
 }
 
 const FIXED = 1 / 60;
@@ -104,8 +110,11 @@ function frame(now: number): void {
   act.render(screen, post, input);
 }
 
-onResize();
-requestAnimationFrame(frame);
+void loadGameFont().then(() => {
+  last = performance.now();
+  onResize();
+  requestAnimationFrame(frame);
+});
 
 // Nur im Dev-Server: Zugriff auf den Spielzustand fuer automatische Tests.
 if ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {

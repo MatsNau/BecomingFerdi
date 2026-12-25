@@ -1,5 +1,6 @@
 import type { GameAudio } from "../core/audio.ts";
 import type { Input } from "../core/input.ts";
+import { mosaic, MOSAIC_MAX } from "../core/pixel.ts";
 import type { Screen } from "../core/screen.ts";
 import { clamp, damp, lerp, makeNoise1D, smoothstep } from "../core/math.ts";
 import { drawFarLayers, drawForeground, drawGround, drawMist, drawSky, type View } from "../render/backdrop.ts";
@@ -9,7 +10,6 @@ import {
   drawAlertEdge,
   drawCaption,
   drawDrunkMeter,
-  drawEndCard,
   drawOrderRing,
   drawPrompt,
   drawTitle,
@@ -24,6 +24,8 @@ import {
   drawCow,
   drawDoner,
   drawFence,
+  drawGarageGate,
+  drawGarageInside,
   drawHome,
   drawLamp,
   drawPole,
@@ -34,11 +36,15 @@ import {
 import { Herd } from "./cows.ts";
 import { BOAT, BOAT_END, BOAT_START, groundY, inLake, LEVEL, PROPS, tentIntensity, warmthAt } from "./level.ts";
 import { HALF_W, HEIGHT, Player, RUN_SPEED } from "./player.ts";
-import { BEATS, HINTS } from "./story.ts";
+import { BEATS, END, HINTS } from "./story.ts";
 
-type Mode = "title" | "play" | "stampede" | "sinking" | "arriving" | "done";
+type Mode = "title" | "play" | "stampede" | "sinking" | "arriving" | "dissolve";
 
 const BOAT_SPEED = 95;
+
+/** Garage, in Sekunden: hineingehen, Tor zu, kurz stehen lassen. */
+const ENTER = { walk: 0.8, close: 1, hold: 0.9 };
+const DISSOLVE_SECONDS = 0.9;
 
 const START_DRUNK = 0.85;
 const DONER_DRUNK = 0.26;
@@ -47,7 +53,11 @@ const ORDER_SECONDS = 1.4;
 const camNoise = makeNoise1D(1234);
 
 export class Act1 {
-  readonly usesPad = true;
+  /** Ab der Garage laeuft Ferdi von allein. */
+  get usesPad(): boolean {
+    return this.mode !== "arriving" && this.mode !== "dissolve";
+  }
+
   private readonly player = new Player();
   private readonly herd = new Herd();
 
@@ -80,6 +90,12 @@ export class Act1 {
   private boatV = 0;
   private lakeFails = 0;
 
+  /** Garagentor 0..1 und Sekunden, seit Ferdi davor steht. */
+  private gate = 0;
+  private enterT = 0;
+  private inGarage = false;
+  private finished = false;
+
   constructor(
     private readonly audio: GameAudio,
     /** Heimweg geschafft - weiter mit Akt 2. */
@@ -108,6 +124,9 @@ export class Act1 {
     this.shake = 0;
     this.frightHinted = false;
     this.lakeFails = 0;
+    this.gate = 0;
+    this.enterT = 0;
+    this.inGarage = false;
     this.resetBoat();
 
     // Testhilfe: ?x=2300 startet direkt im Spiel an dieser Stelle (fuer Screenshots/Tests)
@@ -173,10 +192,12 @@ export class Act1 {
         this.updateArriving(dt, input);
         break;
 
-      case "done":
-        this.fade = damp(this.fade, 0.82, 1.6, dt);
-        if (this.modeT < 2.4) input.consumeAnyPress();
-        else if (input.consumeAnyPress()) this.onDone();
+      case "dissolve":
+        input.consumeAnyPress();
+        if (this.modeT > DISSOLVE_SECONDS && !this.finished) {
+          this.finished = true;
+          this.onDone();
+        }
         break;
     }
 
@@ -240,6 +261,9 @@ export class Act1 {
       this.modeT = 0;
       p.state = "auto";
       p.autoDir = 1;
+      this.gate = 0.23; // so weit steht das gemalte Tor schon offen
+      this.audio.door();
+      this.say(END.home, 4);
     }
   }
 
@@ -386,16 +410,27 @@ export class Act1 {
     const p = this.player;
     p.drunk = Math.max(0.05, p.drunk - dt * 0.05);
 
-    if (p.x >= LEVEL.doorX) {
+    if (this.enterT === 0) this.gate = Math.min(1, this.gate + dt / 0.9);
+    if (p.x >= LEVEL.doorX) this.inGarage = true;
+    if (this.inGarage) {
       p.autoDir = 0;
-      if (this.modeT > 1.1 && this.fade < 0.02) this.audio.door();
-      this.fade = damp(this.fade, 1, 1.5, dt);
-      if (this.fade > 0.96) {
-        this.mode = "done";
-        this.modeT = 0;
+      if (this.enterT > 0 || this.gate >= 1) {
+        const before = this.enterT;
+        this.enterT += dt;
+        if (before < ENTER.walk && this.enterT >= ENTER.walk) this.audio.door();
+        this.gate = Math.max(0.001, 1 - smoothstep(ENTER.walk, ENTER.walk + ENTER.close, this.enterT));
       }
     }
+    if (this.enterT > ENTER.walk + ENTER.close + ENTER.hold) {
+      this.mode = "dissolve";
+      this.modeT = 0;
+    }
     p.update(dt, this.time, IDLE_INPUT);
+    if (this.inGarage) {
+      // Der Restrausch wuerde ihn sonst wieder hinaustreiben
+      p.x = LEVEL.doorX;
+      p.vx = 0;
+    }
     if (p.stepped) this.audio.step(0.3);
     input.consumeAnyPress();
   }
@@ -475,6 +510,7 @@ export class Act1 {
           break;
         case "home":
           drawHome(sctx, prop.x, this.time);
+          if (this.gate > 0) drawGarageInside(sctx, prop.x);
           break;
       }
     }
@@ -511,8 +547,22 @@ export class Act1 {
       sctx.rect(p.x - 200, p.y - 400, 400, LEVEL.lake.waterY + 3 - (p.y - 400));
       sctx.clip();
     }
-    if (spritesReady()) drawFerdiSprite(sctx, pose);
-    else drawFerdi(sctx, pose);
+    // Drinnen geht er ein Stueck nach hinten und wird dabei kleiner
+    const deep = smoothstep(0, ENTER.walk, this.enterT);
+    if (deep > 0) {
+      sctx.save();
+      sctx.translate(p.x, p.y - 5 * deep);
+      sctx.scale(1 - 0.14 * deep, 1 - 0.14 * deep);
+      sctx.translate(-p.x, -p.y);
+      // gehen statt stehen, solange er sich nach hinten bewegt
+      if (this.enterT < ENTER.walk) Object.assign(pose, { gait: 0.6, phase: p.walkPhase + this.enterT * 9 });
+    }
+    if (this.enterT < ENTER.walk + ENTER.close) {
+      if (spritesReady()) drawFerdiSprite(sctx, pose);
+      else drawFerdi(sctx, pose);
+    }
+    if (deep > 0) sctx.restore();
+    if (this.gate > 0) drawGarageGate(sctx, LEVEL.homeX, this.gate);
     if (sinking) sctx.restore();
 
     for (const cow of this.herd.cows) {
@@ -542,16 +592,18 @@ export class Act1 {
 
     // ------------------------------------------------------------------- HUD
     const ctx = screen.ctx;
+    const k = screen.dpr * screen.scale;
     if (this.mode === "title") {
       drawTitle(ctx, view, this.time, input.touchVisible);
       return;
     }
-    if (this.mode === "done") {
-      drawEndCard(ctx, view, this.modeT, input.touchVisible);
+    if (this.mode === "dissolve") {
+      // Das gemalte Bild zerfaellt in Pixel, Akt 2 setzt es als Pixelhaus wieder zusammen
+      mosaic(ctx, 1 + (this.modeT / DISSOLVE_SECONDS) ** 2 * MOSAIC_MAX * k);
       return;
     }
 
-    drawDrunkMeter(ctx, p.drunk, this.time);
+    if (this.mode !== "arriving") drawDrunkMeter(ctx, p.drunk, this.time);
     drawAlertEdge(ctx, view, this.herd.maxAlert, this.time);
 
     if (!this.donerTaken && !this.donerMissed && this.orderProgress <= 0.01) {

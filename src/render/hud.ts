@@ -1,5 +1,6 @@
+import { GAME_FONT } from "../core/font.ts";
 import { clamp, rgba, TAU } from "../core/math.ts";
-import { END, HUD, TITLE } from "../game/story.ts";
+import { HUD, TITLE } from "../game/story.ts";
 import { PAL } from "./palette.ts";
 import type { View } from "./backdrop.ts";
 
@@ -8,8 +9,8 @@ type Ctx = CanvasRenderingContext2D;
 /** letterSpacing kennen nicht alle TS-DOM-Versionen - deshalb weich angefasst. */
 type SpacedCtx = Ctx & { letterSpacing?: string };
 
-function font(ctx: Ctx, size: number, weight = 700, spacing = 0): void {
-  ctx.font = `${weight} ${size}px 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif`;
+function font(ctx: Ctx, size: number, spacing = 0): void {
+  ctx.font = `${size}px ${GAME_FONT}`;
   (ctx as SpacedCtx).letterSpacing = `${spacing}px`;
 }
 
@@ -23,6 +24,10 @@ function center(ctx: Ctx, text: string, x: number, y: number, color: string, alp
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
+  ctx.strokeText(text, x, y);
   ctx.fillText(text, x, y);
   ctx.restore();
 }
@@ -37,7 +42,7 @@ export function drawDrunkMeter(ctx: Ctx, drunk: number, pulse: number): void {
 
   ctx.save();
   ctx.translate(x, y + wobble);
-  font(ctx, 10, 700, 2.2);
+  font(ctx, 13, 1);
   ctx.fillStyle = rgba(PAL.textDim, 0.55);
   ctx.textBaseline = "alphabetic";
   ctx.fillText(HUD.drunk, 0, -7);
@@ -65,7 +70,7 @@ export function drawCaption(ctx: Ctx, view: View, text: string, alpha: number): 
   if (alpha <= 0.01 || !text) return;
   const y = view.h - 74;
   ctx.save();
-  font(ctx, 19, 700, 0.6);
+  font(ctx, 21, 0.4);
   const w = ctx.measureText(text).width;
   ctx.globalAlpha = alpha * 0.55;
   ctx.fillStyle = "#03060c";
@@ -73,6 +78,7 @@ export function drawCaption(ctx: Ctx, view: View, text: string, alpha: number): 
   ctx.roundRect(view.w / 2 - w / 2 - 18, y - 18, w + 36, 36, 18);
   ctx.fill();
   ctx.restore();
+  font(ctx, 21, 0.4); // restore() hat die Schrift zurueckgesetzt
   center(ctx, text, view.w / 2, y, PAL.text, alpha);
   resetSpacing(ctx);
 }
@@ -81,7 +87,7 @@ export function drawCaption(ctx: Ctx, view: View, text: string, alpha: number): 
 export function drawPrompt(ctx: Ctx, x: number, y: number, text: string, alpha: number): void {
   if (alpha <= 0.01) return;
   ctx.save();
-  font(ctx, 13, 700, 1.2);
+  font(ctx, 16, 0.5);
   center(ctx, text, x, y, PAL.accent, alpha);
   ctx.restore();
   resetSpacing(ctx);
@@ -122,52 +128,30 @@ export function drawAlertEdge(ctx: Ctx, view: View, alert: number, time: number)
   ctx.fillRect(0, 0, view.w, view.h);
 }
 
+const logo = new Image();
+logo.src = "logo.webp";
+
 export function drawTitle(ctx: Ctx, view: View, time: number, touch: boolean): void {
   const cx = view.w / 2;
   ctx.save();
-  ctx.fillStyle = "rgba(3,5,10,0.55)";
+  ctx.fillStyle = "rgba(3,5,10,0.5)";
   ctx.fillRect(0, 0, view.w, view.h);
   ctx.restore();
 
-  font(ctx, 13, 700, 5);
-  center(ctx, TITLE.act + " — " + TITLE.subtitle.toUpperCase(), cx, view.h * 0.3, PAL.accent, 0.9);
+  const h = view.h * 0.62;
+  if (logo.complete && logo.naturalWidth > 0) {
+    const w = (h * logo.naturalWidth) / logo.naturalHeight;
+    ctx.drawImage(logo, cx - w / 2, view.h * 0.05, w, h);
+  }
 
-  font(ctx, Math.min(58, view.w * 0.075), 700, 3);
-  center(ctx, TITLE.game, cx, view.h * 0.43, PAL.text);
+  font(ctx, 20, 1.5);
+  center(ctx, `${TITLE.act} — ${TITLE.subtitle}`, cx, view.h * 0.735, PAL.accent);
 
-  const blink = 0.55 + Math.sin(time * 2.6) * 0.35;
-  font(ctx, 16, 700, 1.4);
-  center(ctx, touch ? TITLE.hintTouch : TITLE.hintKeys, cx, view.h * 0.62, PAL.text, blink);
+  const blink = 0.65 + Math.sin(time * 2.6) * 0.35;
+  font(ctx, 19, 0.6);
+  center(ctx, touch ? TITLE.hintTouch : TITLE.hintKeys, cx, view.h * 0.82, PAL.text, blink);
 
-  font(ctx, 13, 400, 0.8);
-  center(
-    ctx,
-    touch ? TITLE.controlsTouch : TITLE.controlsKeys,
-    cx,
-    view.h * 0.74,
-    PAL.textDim,
-    0.85,
-  );
-  resetSpacing(ctx);
-}
-
-export function drawEndCard(ctx: Ctx, view: View, t: number, touch: boolean): void {
-  const cx = view.w / 2;
-  const step = (d: number) => clamp((t - d) / 0.7, 0, 1);
-
-  font(ctx, 13, 700, 5);
-  center(ctx, END.act, cx, view.h * 0.32, PAL.accent, step(0.2));
-
-  font(ctx, Math.min(42, view.w * 0.055), 700, 1.5);
-  center(ctx, END.line, cx, view.h * 0.44, PAL.text, step(0.6));
-
-  font(ctx, 15, 700, 2);
-  center(ctx, END.next, cx, view.h * 0.6, PAL.textDim, step(1.4));
-  font(ctx, 12, 400, 3);
-  center(ctx, END.nextNote.toUpperCase(), cx, view.h * 0.66, PAL.textDim, step(1.7) * 0.7);
-
-  const blink = 0.5 + Math.sin(t * 2.6) * 0.3;
-  font(ctx, 14, 700, 1.2);
-  center(ctx, touch ? END.retryTouch : END.retryKeys, cx, view.h * 0.82, PAL.text, step(2.4) * blink);
+  font(ctx, 15, 0.6);
+  center(ctx, touch ? TITLE.controlsTouch : TITLE.controlsKeys, cx, view.h * 0.91, PAL.textDim, 0.95);
   resetSpacing(ctx);
 }

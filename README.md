@@ -1,4 +1,4 @@
-# Becoming Ferdi
+# Life of Ferdi
 
 Ein kleines Browserspiel in zwei Akten, das Stationen aus Ferdis Leben
 nacherzählt. Läuft im Browser, ist mit dem Handy im Querformat spielbar.

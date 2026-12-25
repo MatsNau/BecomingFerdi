@@ -1,10 +1,10 @@
-# DEVLOG — Becoming Ferdi
+# DEVLOG — Life of Ferdi (Ordner und Repo: BecomingFerdi)
 
 Arbeitsprotokoll für die Weiterarbeit. Geschrieben als Kontextdokument für eine
 KI-Sitzung, die dieses Repo ohne Vorwissen aufmacht: dichte Fakten, konkrete
 Zahlen, Begründungen für Design-Entscheidungen, offene Punkte.
 
-**Stand:** 2026-12-24 · Akt 1 und Akt 2 fertig. Aktuell sind Abschnitt 9 bis 12; die
+**Stand:** 2026-12-25 · Akt 1 und Akt 2 fertig. Aktuell sind Abschnitt 9 bis 13; die
 Abschnitte 2, 5.1, 6 und 8 stammen vom Juli und sind teilweise überholt.
 
 ---
@@ -488,3 +488,50 @@ das Spiel erst mit fertigem Akt 2.
 
 **Geprüft** per Edge mit Handy-Emulation (844×390, 667×320, 932×380, 1024×768), inklusive Übergang
 aus Akt 1. **Nicht geprüft:** echtes Handy, Ton auf iPhone. Das Aussehen der Familie (`LOOKS`) stammt vom Nutzer, die Sprüche sind erfunden.
+
+### Nachtrag 2026-12-24: Figuren, Stromausfall, offene Punkte
+
+**Online** unter https://matsnau.github.io/BecomingFerdi/ (Commit `1ea2c6d`). Jeder Push auf `main`
+veröffentlicht automatisch.
+
+**Aussehen nach Angaben des Nutzers** (`LOOKS` in `storyKitchen.ts`):
+- Ferdi: größer und kräftiger (`wide: 3`, `tall: 4`), nur in Akt 2. Die Zeichnungen in Akt 1 sind
+  unverändert.
+- Claudi: blonder Bob, etwas korpulenter, weinrote Brille, älter.
+- Kira: blonder Bob, schlank und groß.
+- Nina: braune, mittellange Haare, schwarze Brille.
+- Claus: kurze braune Haare wie Ferdi, älter.
+- Felder: `wide` = Pixel breiter je Seite, `tall` = Pixel größer, `glasses` = Gestellfarbe,
+  `grey` = graue Strähnen plus Falten.
+
+**Claus wird ignoriert:** Nach 9 s geht er, 2 s Dunkelheit (`DARK_SECONDS`, vorher 4), Garen dabei
+halb so schnell, Stress +10, kleiner Sternabzug.
+
+**Offen**
+- Auf einem echten Handy mit Ton durchspielen, auch auf einem iPhone.
+- Texte von Akt 1 überarbeitet der Nutzer selbst. Sprüche der Familie in Akt 2 sind erfunden,
+  echte Sprüche gern in `FAMILY_LINES` und `TABLE_LINES` eintragen.
+- Ideen, nicht entschieden: Ferdi auch in Akt 1 größer und breiter darstellen; es rumst in der
+  Garage und macht neue Flecken; Claus sagt am Tisch etwas anderes, wenn man ihn hängen ließ.
+
+---
+
+## 13. Stand 2026-12-25: Life of Ferdi, neue Schrift, Übergang, Küche nach Foto
+
+- **Titel** heißt jetzt "Life of Ferdi". Logo: `art/vorlage/logo_life_of_ferdi.png` → `art/tools/logo.py`
+  → `public/logo.webp`. Repo, URL und `localStorage`-Schlüssel heißen weiter BecomingFerdi.
+- **Schrift "Ferdi Block"** für alle Texte: selbst gebaut im Stil des Logos (`art/tools/schrift.py`,
+  braucht fonttools, brotli, skia-pathops). "Pricedown" (GTA) darf laut Lizenz nicht ohne Weblizenz
+  eingebettet werden. Neue Sonderzeichen in `schrift.py` ergänzen. `main.ts` startet erst, wenn sie geladen ist.
+- **`PixelCanvas`** hat jetzt volle Geräteauflösung und einen skalierten Kontext: Rechtecke liegen weiter
+  auf dem Pixelraster, Text ist scharf. Die alte Bitmap-Schrift ist weg.
+- **Übergang ohne Schnitt:** Garagentor geht auf, Ferdi geht hinein, Tor zu (`act1.ts`, `ENTER`), Bild
+  verpixelt (`mosaic`), Akt 2 übernimmt das letzte Bild und beginnt im Modus `intro`: Pixelhaus
+  (`render/pixelHouse.ts`), Sonnenaufgang, Text (`END` in `story.ts`), Zoom ins Küchenfenster.
+  Zeiten in `INTRO` (`act2.ts`), Tippen überspringt. Testhilfe: `?akt=2&gang=0`, ab Garage `?x=6130`.
+- In der Garage wird Ferdis Position festgehalten (`inGarage`), sonst treibt ihn der Restrausch hinaus
+  und der Übergang hängt.
+- **Küche und Esszimmer** nach Fotos des Nutzers (`render/kitchen.ts`). Hinter dem Küchenfenster wird es
+  mit jedem Gang heller, am Tisch ist Tag.
+- **Claudi und Claus:** keine grauen Haare mehr, nur zarte Lachfältchen (`mature` statt `grey`).
+- Geprüft per Edge-Emulation (844×390, 667×320, 1024×768). Weiter offen: echtes Handy, iPhone-Ton.
