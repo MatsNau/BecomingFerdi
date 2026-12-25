@@ -535,3 +535,11 @@ halb so schnell, Stress +10, kleiner Sternabzug.
   mit jedem Gang heller, am Tisch ist Tag.
 - **Claudi und Claus:** keine grauen Haare mehr, nur zarte Lachfältchen (`mature` statt `grey`).
 - Geprüft per Edge-Emulation (844×390, 667×320, 1024×768). Weiter offen: echtes Handy, iPhone-Ton.
+
+### Nachtrag 2026-12-25: echtes Menü, ruhiger Schluss
+
+- Gänge: Pilztatar auf Brioche / Gebrannter Lauch mit Haselnuss-Beurre-blanc und Miso-Kürbis-Püree /
+  Geschmorter Knollensellerie auf Kartoffelpüree, glasierte Möhren, Rotkohl und Kürbis-Shiitake. Kein Dessert.
+  Anzahl der Schritte je Station unverändert (4/5/5), die Balance bleibt also gleich.
+- Schlussbild ohne Sprechblasen, Sterne und Rauch: alle sitzen glücklich am Tisch, drei Zeilen aus `FINALE`.
+  `TABLE_LINES` und der Modus `end` sind entfallen.

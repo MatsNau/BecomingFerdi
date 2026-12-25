@@ -27,9 +27,9 @@ import type { PostFX } from "../render/postfx.ts";
 import { LEVEL } from "./level.ts";
 import { Kitchen, type Guest, type GuestKind, type KitchenEvent } from "./kitchen.ts";
 import { END } from "./story.ts";
-import { COURSES, FINALE, KITCHEN_HINTS, KITCHEN_TITLE, LOOKS, TABLE_LINES } from "./storyKitchen.ts";
+import { COURSES, FINALE, KITCHEN_HINTS, KITCHEN_TITLE, LOOKS } from "./storyKitchen.ts";
 
-type Mode = "intro" | "title" | "card" | "cook" | "served" | "table" | "end";
+type Mode = "intro" | "title" | "card" | "cook" | "served" | "table";
 
 interface Floater {
   x: number;
@@ -38,8 +38,6 @@ interface Floater {
   text: string;
   color: string;
 }
-
-const LINE_SECONDS = 3;
 
 /** Der Weihnachtsmorgen, in Sekunden ab Aktbeginn. */
 const INTRO = { sharp: 1.1, pan0: 0.6, pan1: 4, sun0: 1.6, sun1: 7.6, morning: 5.2, dinner: 7, zoom: 11, end: 12.6 };
@@ -94,8 +92,6 @@ export class Act2 {
   /** Finger, der gerade Claus hilft. */
   private helpPointer: number | null = null;
 
-  private tableAt = 0;
-
   private tune: Tune = JINGLE;
   private tuneAt = 0;
   private tuneWait = 0;
@@ -117,7 +113,6 @@ export class Act2 {
     }
     if (g >= 1 && g <= 3) this.beginCourse(g - 1);
     else if (g === 4) {
-      this.stars = [3, 2, 3];
       this.setMode("table");
     }
   }
@@ -127,7 +122,6 @@ export class Act2 {
     this.mode = m;
     this.modeT = 0;
     if (m === "table") {
-      this.tableAt = 0;
       this.fade = 1;
       this.playTune(SILENT_NIGHT);
     }
@@ -200,14 +194,7 @@ export class Act2 {
         } else this.setMode("table");
         break;
       case "table":
-        if (this.modeT > LINE_SECONDS || (pressed && this.modeT > 0.5)) {
-          this.tableAt++;
-          this.modeT = 0;
-          if (this.tableAt >= TABLE_LINES.length) this.setMode("end");
-        }
-        break;
-      case "end":
-        if (this.modeT > 3 && pressed) this.setMode("title");
+        if (this.modeT > 4.5 && pressed) this.setMode("title");
         break;
     }
 
@@ -215,7 +202,7 @@ export class Act2 {
   }
 
   private updateMusic(dt: number): void {
-    if (this.mode !== "intro" && this.mode !== "cook" && this.mode !== "table" && this.mode !== "end") return;
+    if (this.mode !== "intro" && this.mode !== "cook" && this.mode !== "table") return;
     if (this.mode === "cook" && (this.kitchen.breather > 0 || this.kitchen.dark > 0)) return;
     this.tuneWait -= dt;
     if (this.tuneWait > 0) return;
@@ -347,7 +334,7 @@ export class Act2 {
     if (this.back.fit(screen.canvas, screen.dpr)) drawKitchenBack(this.back);
 
     if (this.mode === "intro") this.renderIntro(screen);
-    else if (this.mode === "table" || this.mode === "end") this.renderTable();
+    else if (this.mode === "table") this.renderTable();
     else this.renderKitchen();
 
     if (this.fade > 0.02) {
@@ -561,13 +548,15 @@ export class Act2 {
     this.dim(0.55);
     const w = 236;
     const tips = course.tips.map((t) => wrapText(t, w - 30));
-    const h = 52 + tips.reduce((a, l) => a + l.length * 10 + 3, 0) + 14;
+    const name = wrapText(course.name, w - 24);
+    const extra = (name.length - 1) * 10;
+    const h = 52 + extra + tips.reduce((a, l) => a + l.length * 10 + 3, 0) + 14;
     const y = Math.floor((p.h - h) / 2);
     drawPanel(p, cx - w / 2, y, w, h);
     p.text(`GANG ${this.course + 1}: ${course.kind}`, cx, y + 9, "#ffb454", "center");
-    p.text(course.name, cx, y + 23, "#fff4dc", "center");
-    p.rect(cx - 40, y + 37, 80, 1, "#d9a441");
-    let ty = y + 45;
+    name.forEach((l, i) => p.text(l, cx, y + 23 + i * 10, "#fff4dc", "center"));
+    p.rect(cx - 40, y + 37 + extra, 80, 1, "#d9a441");
+    let ty = y + 45 + extra;
     for (const lines of tips) {
       p.rect(cx - w / 2 + 11, ty + 3, 3, 3, "#d9a441");
       lines.forEach((l, i) => p.text(l, cx - w / 2 + 20, ty + i * 10, "#d8c8c8"));
@@ -580,45 +569,41 @@ export class Act2 {
     const p = this.px;
     if (this.modeT < 0.7) return;
     this.dim(0.4);
-    const y = Math.floor(p.h / 2) - 36;
-    drawPanel(p, cx - 105, y, 210, 72);
+    const name = wrapText(COURSES[this.course]?.name ?? "", 190);
+    const extra = (name.length - 1) * 10;
+    const y = Math.floor((p.h - 72 - extra) / 2);
+    drawPanel(p, cx - 105, y, 210, 72 + extra);
     p.text(KITCHEN_HINTS.served, cx, y + 9, "#ffb454", "center");
-    p.text(COURSES[this.course]?.name ?? "", cx, y + 22, "#fff4dc", "center");
+    name.forEach((l, i) => p.text(l, cx, y + 22 + i * 10, "#fff4dc", "center"));
     const got = this.stars[this.course] ?? 1;
-    for (let i = 0; i < 3; i++) if (this.modeT > 0.9 + i * 0.2) drawStar(p, cx - 18 + i * 18, y + 43, i < got);
-    this.tapHint(KITCHEN_HINTS.next, y + 57, 1.6);
+    for (let i = 0; i < 3; i++) if (this.modeT > 0.9 + i * 0.2) drawStar(p, cx - 18 + i * 18, y + 43 + extra, i < got);
+    this.tapHint(KITCHEN_HINTS.next, y + 57 + extra, 1.6);
   }
 
   private renderTable(): void {
     const p = this.px;
     const cx = Math.floor(p.w / 2);
     const c = p.h - 50;
-    const total = this.stars.reduce((a, b) => a + b, 0);
-    const line = this.mode === "table" ? TABLE_LINES[this.tableAt] : undefined;
-
     drawDiningBack(p, this.time);
     for (const who of ["claudi", "kira", "ferdi", "nina", "claus"] as const) {
       const look = who === "ferdi" ? { ...LOOKS.ferdi, apron: undefined } : LOOKS[who];
       drawBust(p, cx + TABLE_X[who], c, look, {
         time: this.time,
-        talking: line?.who === who && this.modeT < 1.8,
-        happy: line?.who !== who,
+        happy: true,
         seed: TABLE_X[who],
       });
     }
-    drawDiningTable(p, this.time, total <= 5);
+    drawDiningTable(p, this.time);
 
-    if (line && this.modeT > 0.2) drawBubble(p, cx + TABLE_X[line.who], c - 68 - (LOOKS[line.who].tall ?? 0), line.text, 104);
-    if (this.mode !== "end") return;
-
-    const show = clamp(this.modeT / 0.8, 0, 1);
-    p.ctx.globalAlpha = show;
-    drawPanel(p, cx - 126, 8, 252, 50);
-    p.text(FINALE.small, cx, 13, "#ffb454", "center");
-    p.text(FINALE.line, cx, 24, "#fff4dc", "center");
-    p.text(FINALE.verdicts[total >= 8 ? 2 : total >= 6 ? 1 : 0] ?? "", cx - 116, 41, "#d8c8c8");
-    for (let i = 0; i < 9; i++) drawStar(p, cx + 20 + i * 12, 45, i < total);
-    p.ctx.globalAlpha = 1;
-    this.tapHint(FINALE.again, p.h - 14, 3, "#5a3a40");
+    // Erst kurz das Bild wirken lassen, dann die Zeilen nacheinander
+    const show = (at: number, text: string, y: number, color: string, scale = 1): void => {
+      p.ctx.globalAlpha = clamp((this.modeT - at) / 0.8, 0, 1);
+      p.textOutlined(text, cx, y, color, "center", scale);
+      p.ctx.globalAlpha = 1;
+    };
+    show(1.4, FINALE.title, 5, "#ffd25a", 1.4);
+    show(2.4, FINALE.line, 19, "#ffffff");
+    show(3.4, FINALE.wish, 31, "#ffffff");
+    if (this.modeT > 4.5 && Math.floor(this.time * 2) % 3 !== 0) p.textOutlined(FINALE.again, cx, p.h - 12, "#ffffff", "center");
   }
 }

@@ -645,7 +645,7 @@ function drawMagnolia(p: PixelCanvas, bx: number, by: number, x: number, y: numb
   p.ctx.restore();
 }
 
-export function drawDiningTable(p: PixelCanvas, time: number, smoky: boolean): void {
+export function drawDiningTable(p: PixelCanvas, time: number): void {
   const cx = Math.floor(p.w / 2);
   const c = p.h - 50;
   const l = cx - 136;
@@ -671,13 +671,20 @@ export function drawDiningTable(p: PixelCanvas, time: number, smoky: boolean): v
   }
   p.rect(l, c, w, 1, "#e2ac70");
 
-  for (const [i, dx] of SEATS.entries()) {
+  for (const dx of SEATS) {
     const x = cx + dx;
     p.rect(x - 19, c + 3, 38, 11, "#4a4a50"); // Platzset
     p.rect(x - 19, c + 3, 38, 1, "#5e5e66");
     p.rect(x - 11, c + 8, 22, 5, "#c8c0b4");
     p.rect(x - 10, c + 7, 20, 4, "#fffaf0");
-    p.rect(x - 5, c + 5, 10, 4, i % 2 ? "#8e3a78" : "#d99a45");
+    // Sellerie auf Pueree, dazu Rotkohl, Moehren und Kuerbis-Shiitake
+    p.rect(x - 5, c + 7, 11, 2, "#f4e2a4");
+    p.rect(x - 3, c + 4, 6, 3, "#b87a3c");
+    p.rect(x - 3, c + 4, 6, 1, "#dca868");
+    p.rect(x - 9, c + 6, 4, 3, "#8e3a78");
+    p.rect(x + 4, c + 5, 5, 1, "#f08030");
+    p.rect(x + 5, c + 7, 4, 1, "#f08030");
+    p.rect(x - 6, c + 5, 2, 2, "#6a4430");
     p.rect(x + 14, c + 1, 4, 5, "#a83848");
     p.rect(x + 15, c + 6, 2, 4, "#e4eef4");
   }
@@ -722,5 +729,4 @@ export function drawDiningTable(p: PixelCanvas, time: number, smoky: boolean): v
     p.rect(cx + dx, c - 9 - f, 1, 4 + f, "#ffd25a");
   }
   for (const dx of [-52, 0, 52]) drawSteam(p, cx + dx, c + 2, time + dx, false);
-  if (smoky) drawSteam(p, cx + 100, 40, time, true);
 }

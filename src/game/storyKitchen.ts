@@ -25,11 +25,11 @@ export interface Course {
 export const COURSES: readonly Course[] = [
   {
     kind: "VORSPEISE",
-    name: "Maronensuppe mit Trüffelöl",
+    name: "Pilztatar auf Brioche",
     parts: [
-      { vessel: "pot", name: "Suppe", color: "#d9a05b", steps: ["Rühren!", "Würzen!", "Pürieren!", "Trüffelöl!"] },
-      { vessel: "oven", name: "Maronen", color: "#8a4b2a", steps: ["Wenden!", "Rütteln!", "Wenden!", "Raus!"] },
-      { vessel: "pan", name: "Croutons", color: "#e2b45a", steps: ["Wenden!", "Salzen!", "Wenden!", "Raus!"] },
+      { vessel: "pot", name: "Marinade", color: "#a8743a", steps: ["Rühren!", "Kräuter rein!", "Würzen!", "Abschmecken!"] },
+      { vessel: "oven", name: "Brioche", color: "#e0a04a", steps: ["Einpinseln!", "Drehen!", "Rösten!", "Raus!"] },
+      { vessel: "pan", name: "Pilze", color: "#9a6a48", steps: ["Wenden!", "Salzen!", "Wenden!", "Fein hacken!"] },
     ],
     tips: [
       "Topf, Ofen, Pfanne: antippen, wenn der Balken grün ist.",
@@ -38,12 +38,12 @@ export const COURSES: readonly Course[] = [
     ],
   },
   {
-    kind: "HAUPTGANG",
-    name: "Pilz-Wellington, Rotkohl, Rotweinjus",
+    kind: "ZWISCHENGANG",
+    name: "Gebrannter Lauch mit Haselnuss-Beurre-blanc und Miso-Kürbis-Püree",
     parts: [
-      { vessel: "pot", name: "Rotkohl", color: "#8e3a78", steps: ["Rühren!", "Apfel rein!", "Rühren!", "Würzen!", "Fertig!"] },
-      { vessel: "oven", name: "Wellington", color: "#d99a45", steps: ["Einpinseln!", "Drehen!", "Einpinseln!", "Drehen!", "Raus!"] },
-      { vessel: "pan", name: "Jus", color: "#7a2432", steps: ["Ablöschen!", "Rühren!", "Rotwein!", "Rühren!", "Raus!"] },
+      { vessel: "pot", name: "Beurre blanc", color: "#ecd48a", steps: ["Einkochen!", "Aufschlagen!", "Haselnüsse!", "Rühren!", "Fertig!"] },
+      { vessel: "oven", name: "Miso-Kürbis", color: "#e08a2e", steps: ["Miso drauf!", "Wenden!", "Einpinseln!", "Wenden!", "Pürieren!"] },
+      { vessel: "pan", name: "Lauch", color: "#8fae5a", steps: ["Anbrennen!", "Wenden!", "Anbrennen!", "Salzen!", "Raus!"] },
     ],
     tips: [
       "Claus braucht dich in der Garage: gedrückt halten.",
@@ -51,12 +51,12 @@ export const COURSES: readonly Course[] = [
     ],
   },
   {
-    kind: "DESSERT",
-    name: "Glühweinbirne, Schokomousse, Krokant",
+    kind: "HAUPTGANG",
+    name: "Geschmorter Knollensellerie auf Kartoffelpüree, glasierte Möhren, Rotkohl und Kürbis-Shiitake",
     parts: [
-      { vessel: "pot", name: "Birnen", color: "#b03a4a", steps: ["Wenden!", "Begießen!", "Zimt rein!", "Wenden!", "Raus!"] },
-      { vessel: "oven", name: "Krokant", color: "#c9822e", steps: ["Drehen!", "Mandeln!", "Drehen!", "Drehen!", "Raus!"] },
-      { vessel: "pan", name: "Mousse", color: "#5a3020", steps: ["Schmelzen!", "Rühren!", "Aufschlagen!", "Rühren!", "Kalt stellen!"] },
+      { vessel: "pot", name: "Püree", color: "#f0dc9a", steps: ["Salzen!", "Abgießen!", "Stampfen!", "Rühren!", "Fertig!"] },
+      { vessel: "oven", name: "Sellerie", color: "#c48a4a", steps: ["Begießen!", "Drehen!", "Begießen!", "Drehen!", "Raus!"] },
+      { vessel: "pan", name: "Beilagen", color: "#e0752c", steps: ["Möhren rein!", "Glasieren!", "Rotkohl!", "Kürbis-Shiitake!", "Raus!"] },
     ],
     tips: ["Letzter Gang. Alle haben Hunger.", "Und alle haben eine Meinung."],
   },
@@ -100,21 +100,11 @@ export const KITCHEN_HINTS = {
   next: "Weiter",
 };
 
-/** Schlussszene am Tisch, der Reihe nach. */
-export const TABLE_LINES: readonly { who: "ferdi" | "claudi" | "kira" | "nina" | "claus"; text: string }[] = [
-  { who: "ferdi", text: "So. Essen ist fertig." },
-  { who: "kira", text: "Okay. Das ist richtig gut." },
-  { who: "nina", text: "Perfekt gesalzen. Hab ich ja gesagt." },
-  { who: "claudi", text: "Und die Küche ist auch sauber!" },
-  { who: "claus", text: "Danach kurz in die Garage?" },
-  { who: "ferdi", text: "Nach dem Nachtisch." },
-];
-
+/** Schlussbild: alle sitzen gluecklich am Tisch. */
 export const FINALE = {
-  small: "LIFE OF FERDI",
-  line: "Frohe Weihnachten, Ferdi!",
-  /** Nach Gesamtsternen, von wenig nach viel. */
-  verdicts: ["Etwas Rauch, volle Teller.", "Alle satt, alle glücklich.", "Besser kocht hier keiner."],
+  title: "Alles hat geklappt!",
+  line: "Und das Beste: Alle sind beisammen.",
+  wish: "Frohe Weihnachten, Ferdi!",
   again: "Tippen für nochmal",
 };
 
