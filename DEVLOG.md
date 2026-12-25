@@ -543,3 +543,9 @@ halb so schnell, Stress +10, kleiner Sternabzug.
   Anzahl der Schritte je Station unverändert (4/5/5), die Balance bleibt also gleich.
 - Schlussbild ohne Sprechblasen, Sterne und Rauch: alle sitzen glücklich am Tisch, drei Zeilen aus `FINALE`.
   `TABLE_LINES` und der Modus `end` sind entfallen.
+
+### Nachtrag 2026-12-25: Partymusik
+
+- Vor der Zeltdisco läuft `public/musik/party.mp3` als Schleife (32 Takte, Refrain bis Refrain), erzeugt mit
+  `art/tools/partymusik.py`. Lautstärke und Tiefpass hängen an `tentIntensity`: voll bis x 280, still ab x 1550.
+- Die Datei steht in `.gitignore` (geschützter Song, öffentliches Repo). Fehlt sie, spielt der alte Synth-Bass.

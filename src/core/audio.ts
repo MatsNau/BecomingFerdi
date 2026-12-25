@@ -3,6 +3,9 @@ import { clamp } from "./math.ts";
 const BPM = 126;
 const BEAT = 60 / BPM;
 
+/** Partysong als Schleife, zugeschnitten von art/tools/partymusik.py. Fehlt er, spielt der Synth-Bass. */
+const SONG = { url: "musik/party.mp3", beat: 60 / 115.3, beats: 128, first: 0.02 };
+
 /**
  * Kleiner WebAudio-Synth. Keine Sounddateien - alles wird erzeugt: der Bass
  * aus dem Festzelt, Schritte, das Muhen. Startet erst nach der ersten
@@ -13,6 +16,15 @@ export class GameAudio {
   private master: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private windGain: GainNode | null = null;
+  /** Dumpfer mit der Entfernung: man hoert erst die Hoehen nicht mehr, dann nur noch Bass. */
+  private musicFilter: BiquadFilterNode | null = null;
+  private song: AudioBufferSourceNode | null = null;
+  private songStart = 0;
+  private songBeat = -1;
+  private songState: "loading" | "ready" | "missing" = "loading";
+  private readonly songData: Promise<ArrayBuffer | null> = fetch(SONG.url)
+    .then((r) => (r.ok && !(r.headers.get("content-type") ?? "").includes("html") ? r.arrayBuffer() : null))
+    .catch(() => null);
   private noiseBuf: AudioBuffer | null = null;
 
   /** Verschiebung zwischen Spielzeit und AudioContext-Zeit. */
@@ -47,8 +59,13 @@ export class GameAudio {
 
     const music = ctx.createGain();
     music.gain.value = 0;
-    music.connect(master);
+    const muffle = ctx.createBiquadFilter();
+    muffle.type = "lowpass";
+    muffle.frequency.value = 9000;
+    music.connect(muffle).connect(master);
     this.musicBus = music;
+    this.musicFilter = muffle;
+    void this.startSong(ctx, music);
 
     // Weisses Rauschen als Basis fuer Wind, Schritte, Platschen.
     const len = Math.floor(ctx.sampleRate * 2);
@@ -82,6 +99,24 @@ export class GameAudio {
     window.addEventListener("click", wake);
   }
 
+  private async startSong(ctx: AudioContext, bus: GainNode): Promise<void> {
+    try {
+      const data = await this.songData;
+      if (!data) throw new Error("kein Song");
+      const src = ctx.createBufferSource();
+      src.buffer = await ctx.decodeAudioData(data);
+      src.loop = true;
+      src.loopEnd = Math.min(src.buffer.duration, SONG.beat * SONG.beats);
+      src.connect(bus);
+      this.songStart = ctx.currentTime + 0.02;
+      src.start(this.songStart);
+      this.song = src;
+      this.songState = "ready";
+    } catch {
+      this.songState = "missing";
+    }
+  }
+
   setEnabled(on: boolean): void {
     this.enabled = on;
     if (this.master) this.master.gain.value = on ? 0.9 : 0;
@@ -99,6 +134,19 @@ export class GameAudio {
 
     this.musicBus.gain.setTargetAtTime(clamp(tent, 0, 1) * 0.5, ctx.currentTime, 0.25);
     this.windGain.gain.setTargetAtTime(0.02 + wind * 0.06, ctx.currentTime, 0.6);
+
+    this.musicFilter?.frequency.setTargetAtTime(260 * 2 ** (clamp(tent, 0, 1) * 6), ctx.currentTime, 0.25);
+
+    if (this.songState !== "missing") {
+      // Das Bild wippt im Takt des Songs
+      if (this.song) {
+        const beat = Math.floor((ctx.currentTime - this.songStart - SONG.first) / SONG.beat);
+        if (beat > this.songBeat && tent > 0.02) this.beatPulse = 1;
+        this.songBeat = beat;
+      }
+      this.scheduledBeat = this.visualBeat = Math.ceil(gameTime / BEAT);
+      return;
+    }
 
     // Beats knapp im Voraus einplanen, damit nichts stottert.
     const horizon = gameTime + 0.25;
@@ -322,6 +370,8 @@ export class GameAudio {
     if (!this.ctx) return;
     this.musicBus?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
     this.windGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+    this.song?.stop(this.ctx.currentTime + 1.5);
+    this.song = null;
   }
 
   chime(): void {

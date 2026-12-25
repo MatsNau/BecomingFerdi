@@ -443,3 +443,7 @@ art/referenz/diyaro_foto.png
 
 # Blender-Sicherungskopien
 *.blend1
+
+# Partymusik: urheberrechtlich geschuetzt, nicht ins oeffentliche Repo
+public/musik/*.mp3
+dist/musik/
