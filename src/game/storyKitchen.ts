@@ -6,7 +6,7 @@
 export const KITCHEN_TITLE = {
   act: "AKT 2",
   name: "Drei Gänge",
-  line: "Heute kocht Ferdi. Vegan. Für alle.",
+  line: "Chef Ferdi kocht für alle.",
   start: "Tippen zum Kochen",
   back: "Akt 1 nochmal",
 };
@@ -47,7 +47,7 @@ export const COURSES: readonly Course[] = [
     ],
     tips: [
       "Claus braucht dich in der Garage: gedrückt halten.",
-      "Lässt du ihn warten, geht er allein an die Sicherungen.",
+      "Lässt du ihn warten, geht er allein an die Sicherungen...",
     ],
   },
   {
